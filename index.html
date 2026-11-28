@@ -65,11 +65,6 @@
         <a href="events.html" class="nav-link text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">Events</a>
         <a href="team.html" class="nav-link text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">Our Team</a>
         <a href="magazines.html" class="nav-link text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">Magazines</a>
-        <a href="auditions.html" class="nav-link text-sm font-bold text-red-600 hover:text-red-700 transition-colors flex items-center gap-1.5">
-          <span>Auditions</span>
-          <span class="px-1.5 py-0.5 bg-slate-200 text-slate-700 text-[9px] font-black uppercase tracking-wider rounded-md">Closed</span>
-        </a>
-        <a href="#join" class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-full text-xs font-bold uppercase tracking-wider transition-all duration-300 shadow-md shadow-red-600/15 hover:shadow-red-700/25 hover:-translate-y-0.5">Join Us</a>
       </nav>
 
       <!-- Mobile Nav Button -->
@@ -88,11 +83,6 @@
         <a href="events.html" class="text-sm font-semibold text-slate-700 hover:text-red-600 py-1 transition" onclick="document.getElementById('mobile-nav').classList.add('hidden')">Events</a>
         <a href="team.html" class="text-sm font-semibold text-slate-700 hover:text-red-600 py-1 transition" onclick="document.getElementById('mobile-nav').classList.add('hidden')">Our Team</a>
         <a href="magazines.html" class="text-sm font-semibold text-slate-700 hover:text-red-600 py-1 transition" onclick="document.getElementById('mobile-nav').classList.add('hidden')">Magazines</a>
-        <a href="auditions.html" class="text-sm font-bold text-red-600 py-1 flex items-center justify-between" onclick="document.getElementById('mobile-nav').classList.add('hidden')">
-          <span>Auditions 2026-27</span>
-          <span class="px-2 py-0.5 bg-slate-200 text-slate-700 text-[10px] font-black rounded uppercase">CLOSED</span>
-        </a>
-        <a href="#join" class="w-full text-center py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition shadow-md" onclick="document.getElementById('mobile-nav').classList.add('hidden')">Join Us</a>
       </nav>
     </div>
   </header>
@@ -135,10 +125,6 @@
 
         <!-- CTA Buttons -->
         <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
-          <a href="auditions.html" class="w-full sm:w-auto btn-gold shadow-xl flex items-center justify-center gap-2">
-            <span>CORE AUDITIONS 2026-27</span>
-            <span class="px-1.5 py-0.5 bg-black/20 text-[#210205] text-[9px] font-black uppercase rounded">Closed</span>
-          </a>
           <a href="#about" class="w-full sm:w-auto btn-maroon-outline">
             EXPLORE YRC EEC
           </a>
@@ -648,24 +634,6 @@
     </div>
   </section>
 
-  <!-- ==========================================
-       AUDITIONS 2026-27 CONCLUDED SECTION
-       ========================================== -->
-  <section id="join" class="py-24 bg-gradient-to-br from-[#4a040d] via-[#6a0815] to-[#270206] text-white border-b border-[#ebd86e]/20 relative overflow-hidden">
-    <div class="max-w-5xl mx-auto px-6 text-center reveal">
-      <span class="inline-block px-4 py-1.5 bg-[#ebd86e] text-[#210205] text-xs font-black uppercase tracking-widest rounded-full mb-4 shadow-md">Auditions Closed • 2026-27</span>
-      <h3 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-6">Youth Red Cross Core Team</h3>
-      <p class="text-slate-200 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-8 font-light">
-        Audition registrations for Core Committee recruitment 2026–27 have officially closed. Interview allocations are underway for shortlisted applicants across all domain wings.
-      </p>
-      <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-        <a href="auditions.html" class="px-8 py-4 bg-[#ebd86e] hover:bg-[#d9c456] text-[#210205] font-black text-sm uppercase tracking-wider rounded-2xl transition-all duration-300 shadow-xl hover:scale-105 flex items-center gap-2">
-          <span>View Auditions Status</span>
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-        </a>
-      </div>
-    </div>
-  </section>
 
   <!-- ==========================================
        FOOTER & REACH US
@@ -744,25 +712,6 @@
     </div>
   </footer>
 
-  <!-- ==========================================
-       REGISTRATION SUCCESS MODAL
-       ========================================== -->
-  <div id="success-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-8 border border-slate-100 shadow-2xl text-center reveal active">
-      <div class="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-emerald-100">
-        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-        </svg>
-      </div>
-      <h3 class="text-xl font-bold text-slate-900 mb-2">Registration Successful!</h3>
-      <p class="text-slate-500 text-sm leading-relaxed mb-6">
-        Thank you for joining. Your volunteer profile has been recorded. You can view it in the local database panel.
-      </p>
-      <button id="close-modal-btn" class="w-full py-3.5 bg-slate-950 hover:bg-slate-900 text-white font-bold rounded-xl text-sm transition shadow-md">
-        Done
-      </button>
-    </div>
-  </div>
 
   <!-- app script -->
   <script src="app.js"></script>
