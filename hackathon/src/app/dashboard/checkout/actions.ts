@@ -8,7 +8,7 @@ import { orders, teams } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { CheckoutError, fulfilOrder, startCheckout } from "@/lib/billing/checkout";
 import { paymentsMode, verifyCheckoutSignature } from "@/lib/billing/razorpay";
-import { queueReceiptEmail } from "@/lib/billing/receipt-email";
+import { notifySafely, queueReceiptEmail } from "@/lib/notifications";
 import type { ActionResult } from "@/lib/teams/validation";
 
 const selectionsSchema = z
@@ -92,7 +92,7 @@ export async function confirmPayment(raw: unknown): Promise<ActionResult> {
   }
   if (!(await ownOrder(user.id, { razorpayOrderId: parsed.data.razorpayOrderId }))) return { ok: false, error: "Order not found." };
   const res = await fulfilOrder(parsed.data);
-  if (res.status === "fulfilled") await queueReceiptEmail(res.orderId);
+  if (res.status === "fulfilled") await notifySafely("payment emails", () => queueReceiptEmail(res.orderId));
   return { ok: true };
 }
 
@@ -104,6 +104,6 @@ export async function simulatePayment(orderId: string): Promise<ActionResult> {
   const order = await ownOrder(user.id, { orderId });
   if (!order?.razorpayOrderId || order.status !== "CREATED") return { ok: false, error: "Order not found." };
   const res = await fulfilOrder({ razorpayOrderId: order.razorpayOrderId, razorpayPaymentId: `sim_pay_${Date.now()}` });
-  if (res.status === "fulfilled") await queueReceiptEmail(res.orderId);
+  if (res.status === "fulfilled") await notifySafely("payment emails", () => queueReceiptEmail(res.orderId));
   return { ok: true };
 }

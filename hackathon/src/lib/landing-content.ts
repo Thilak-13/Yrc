@@ -1,6 +1,5 @@
 /**
- * Landing-page copy that isn't edited from /admin/setup (dates and the schedule are).
- * Landing-page copy. Items marked `placeholder: true` are stand-ins until the organisers
+ * Landing-page copy that isn't edited from /admin/setup (dates and the schedule are). Items marked `placeholder: true` are stand-ins until the organisers
  * confirm them — they render with a "To be confirmed" tag so nobody mistakes them for final.
  */
 

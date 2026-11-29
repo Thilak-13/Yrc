@@ -3,7 +3,10 @@ import { Queue } from "bullmq";
 export const QUEUES = { razorpay: "razorpay-events", email: "emails", maintenance: "maintenance" } as const;
 
 export type RazorpayEventJob = { event: string; razorpayOrderId: string; razorpayPaymentId?: string };
-export type EmailJob = { kind: "receipt"; orderId: string };
+export type EmailJob =
+  | { kind: "receipt"; orderId: string }
+  | { kind: "team-invite"; teamId: string; memberIds: string[] }
+  | { kind: "team-confirmed"; orderId: string };
 
 /** BullMQ needs its own connection settings (no per-request retry limit). */
 export function queueConnection() {

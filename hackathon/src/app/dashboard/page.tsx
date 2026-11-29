@@ -1,191 +1,245 @@
 import { Suspense } from "react";
-import { PageSkeleton } from "@/components/page-skeleton";
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { CalendarClock, Download, Pencil, QrCode, UserPlus, Users } from "lucide-react";
 import { db } from "@/db";
-import { orders } from "@/db/schema";
+import { orders, problemStatements, rounds, tracks } from "@/db/schema";
+import { JourneyTracker, NextUpCard } from "@/components/dashboard/journey";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { InviteShare } from "@/components/team/invite-share";
+import { JoinForm } from "@/components/team/join-form";
+import { MyDetailsForm } from "@/components/team/my-details-form";
+import type { PersonFields } from "@/components/team/fields";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { JoinForm } from "@/components/team/join-form";
 import { formatINR } from "@/lib/billing/pricing";
-import { formatISTDate } from "@/lib/event-format";
+import { formatEventDates, formatISTDate } from "@/lib/event-format";
 import { getEventSettings, registrationState } from "@/lib/event-settings";
 import { getUserAndTeam } from "@/lib/session-user";
+import { buildJourney, nextStep } from "@/lib/teams/journey";
 import { cn } from "@/lib/utils";
 
 const PAYMENT_BADGE = {
-  UNPAID: { label: "Payment pending", className: "bg-amber-100 text-amber-900" },
-  PARTIAL: { label: "Partly paid", className: "bg-amber-100 text-amber-900" },
-  PAID: { label: "Paid · registration confirmed", className: "bg-emerald-100 text-emerald-900" },
+  UNPAID: { label: "Payment pending", className: "bg-amber-100 text-amber-900 ring-1 ring-amber-200" },
+  PARTIAL: { label: "Partly paid", className: "bg-amber-100 text-amber-900 ring-1 ring-amber-200" },
+  PAID: { label: "Paid · registration confirmed", className: "bg-emerald-100 text-emerald-900 ring-1 ring-emerald-200" },
 } as const;
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join("") || "?";
+
+/** Request-time loader (not a component), so reading the clock here is fine. */
+async function loadDashboard() {
+  const { user, team } = await getUserAndTeam();
+  const settings = await getEventSettings();
+  const trackId =
+    team?.trackId ?? (await db.select({ id: tracks.id }).from(tracks).where(eq(tracks.isActive, true)).orderBy(asc(tracks.createdAt)).limit(1))[0]?.id;
+  const [roundOne] = trackId
+    ? await db.select({ closesAt: rounds.closesAt }).from(rounds).where(and(eq(rounds.trackId, trackId), eq(rounds.orderIndex, 1)))
+    : [];
+  const [problem] = team?.problemStatementId
+    ? await db.select({ code: problemStatements.code, title: problemStatements.title }).from(problemStatements).where(eq(problemStatements.id, team.problemStatementId))
+    : [];
+  const [latestOrder] = team ? await db.select().from(orders).where(eq(orders.teamId, team.id)).orderBy(desc(orders.createdAt)).limit(1) : [];
+  return { user, team, settings, roundOneClosesAt: roundOne?.closesAt ?? null, problem: problem ?? null, latestOrder, now: Date.now() };
+}
 
 async function DashboardContent(props: PageProps<"/dashboard">) {
   const { error, paid } = await props.searchParams;
-  const { user, team } = await getUserAndTeam();
-  const settings = await getEventSettings();
+  const { user, team, settings, roundOneClosesAt, problem, latestOrder, now } = await loadDashboard();
   const regState = registrationState(settings);
+  const eventDates = formatEventDates(settings.startsAt, settings.endsAt);
+  const isLeader = team?.leaderId === user.id;
+  const lead = team?.members.find((m) => m.isLeader);
+  const me = team?.members.find((m) => m.userId === user.id);
 
-  const banner =
-    error === "unauthorized" ? (
-      <p className="mb-6 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-        You don&apos;t have access to that area.
-      </p>
-    ) : null;
-
-  if (!team) {
-    return (
-      <>
-        {banner}
-        {regState !== "OPEN" ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>{regState === "CLOSED" ? "Registration has closed" : `Registration opens ${formatISTDate(settings.registrationOpensAt)}`}</CardTitle>
-              <CardDescription>
-                {regState === "CLOSED"
-                  ? "Thanks for your interest in YRC Hackathon 2027."
-                  : "Come back then to register your team. You're signed in, so you'll go straight to registration."}
-              </CardDescription>
-            </CardHeader>
-          </Card>
-        ) : (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Register a new team</CardTitle>
-                <CardDescription>You&apos;ll be the team lead: add your teammates and pay for the team.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Link href="/dashboard/team/new" className={cn(buttonVariants({ size: "lg" }), "h-11 w-full font-bold")}>
-                  Create a team
-                </Link>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Join an existing team</CardTitle>
-                <CardDescription>
-                  If your lead added <span className="font-semibold">{user.email}</span>, you&apos;re already in. Otherwise enter their invite code.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <JoinForm email={user.email} />
-              </CardContent>
-            </Card>
-          </div>
-        )}
-      </>
-    );
-  }
-
-  const isLeader = team.leaderId === user.id;
-  const pay = PAYMENT_BADGE[team.paymentStatus];
-  const [latestOrder] = await db.select().from(orders).where(eq(orders.teamId, team.id)).orderBy(desc(orders.createdAt)).limit(1);
+  const steps = buildJourney({
+    registration: regState,
+    registrationOpensAt: settings.registrationOpensAt,
+    registrationClosesAt: settings.registrationClosesAt,
+    eventStartsAt: settings.startsAt,
+    eventDates,
+    roundOneClosesAt,
+    team: team
+      ? {
+          code: team.teamCode,
+          trackName: team.track.name,
+          paid: team.paymentStatus === "PAID",
+          isLeader,
+          leadName: lead?.fullName ?? "your team lead",
+          problem,
+          abstractLockedAt: team.abstractLockedAt,
+        }
+      : null,
+  });
+  const next = nextStep(steps);
   const paidOrder = latestOrder?.status === "PAID" ? latestOrder : null;
 
   return (
     <div className="grid gap-6">
-      {banner}
-      {paid && team.paymentStatus === "PAID" && (
-        <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900" data-testid="paid-banner">
-          Payment received. Your team is registered for YRC Hackathon 2027 — see you on 29 January!
+      {error === "unauthorized" && (
+        <p className="rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">You don&apos;t have access to that area.</p>
+      )}
+      {paid && team?.paymentStatus === "PAID" && (
+        <p className="rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900" data-testid="paid-banner">
+          Payment received. Your team is registered for YRC Hackathon 2027 — everyone on the team has been emailed. See you on {eventDates}!
         </p>
       )}
-      <Card className="overflow-hidden">
-        <div className="h-1.5 bg-gradient-to-r from-yrc-crimson via-yrc-maroon to-yrc-gold" />
-        <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="grid gap-1.5">
-            <CardDescription className="font-mono text-xs font-bold tracking-widest text-yrc-crimson" data-testid="team-code">
-              {team.teamCode}
-            </CardDescription>
-            <CardTitle className="text-2xl font-extrabold" data-testid="team-name">
-              {team.name}
-            </CardTitle>
-            <CardDescription>{team.track.name}</CardDescription>
-          </div>
-          <Badge className={cn("h-7 px-3 text-xs font-bold", pay.className)} data-testid="payment-status">
-            {pay.label}
-          </Badge>
-        </CardHeader>
-        <CardContent className="grid gap-6">
-          <ul className="divide-y rounded-xl border" data-testid="member-list">
-            {team.members.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-                <span>
-                  <span className="font-semibold">{m.fullName}</span>
-                  {m.isLeader && <span className="ml-2 text-xs font-bold text-yrc-crimson">LEAD</span>}
-                  <span className="block text-xs text-muted-foreground">
-                    {m.email} · {m.institution}
-                  </span>
-                </span>
-                <span className={cn("text-xs font-semibold", m.userId ? "text-emerald-700" : "text-muted-foreground")}>
-                  {m.userId ? "Signed in" : "Not signed in yet"}
-                </span>
-              </li>
-            ))}
-          </ul>
 
-          {team.paymentStatus === "UNPAID" && (
-            <div className="rounded-xl bg-muted px-4 py-3 text-sm">
-              Invite code: <span className="font-mono text-base font-bold tracking-[0.25em]" data-testid="invite-code">{team.inviteCode}</span>
-              <span className="block text-xs text-muted-foreground">Teammates you didn&apos;t list can join with this code until the team pays.</span>
-            </div>
+      {!team && regState !== "OPEN" ? (
+        <section className="card-premium hairline-top flex items-start gap-4 p-6" data-testid="registration-closed">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-yrc-gold/25 text-yrc-maroon">
+            <CalendarClock className="size-5" aria-hidden />
+          </span>
+          <div>
+            <h2 className="text-lg font-extrabold text-yrc-ink">
+              {regState === "CLOSED" ? "Registration has closed" : `Registration opens ${formatISTDate(settings.registrationOpensAt)}`}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {regState === "CLOSED"
+                ? "Thanks for your interest in YRC Hackathon 2027."
+                : "You're signed in, so you can create or join a team the moment it opens."}
+            </p>
+          </div>
+        </section>
+      ) : (
+        <NextUpCard step={next} now={now} allDoneText={`See you on ${eventDates} at ${settings.venue}. Bring your college ID and your QR pass.`} />
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid content-start gap-6">
+          {team ? (
+            <section className="card-premium hairline-top overflow-hidden p-5 sm:p-6" data-testid="team-card">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="font-mono text-xs font-bold tracking-widest text-yrc-crimson" data-testid="team-code">
+                    {team.teamCode}
+                  </p>
+                  <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-yrc-ink" data-testid="team-name">
+                    {team.name}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">{team.track.name}</p>
+                </div>
+                <Badge className={cn("h-7 shrink-0 rounded-full px-3 text-xs font-bold", PAYMENT_BADGE[team.paymentStatus].className)} data-testid="payment-status">
+                  {PAYMENT_BADGE[team.paymentStatus].label}
+                </Badge>
+              </div>
+
+              <ul className="mt-5 grid gap-2" data-testid="member-list">
+                {team.members.map((m) => (
+                  <li key={m.id} className="flex items-center gap-3 rounded-2xl bg-secondary/50 px-3 py-2.5">
+                    <span
+                      className={cn(
+                        "grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold",
+                        m.isLeader ? "bg-gradient-to-br from-yrc-crimson to-yrc-maroon text-white" : "bg-white text-yrc-maroon ring-1 ring-black/10",
+                      )}
+                      aria-hidden
+                    >
+                      {initials(m.fullName)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2 text-sm font-semibold text-yrc-ink">
+                        <span className="truncate">{m.fullName}</span>
+                        {m.isLeader && <span className="rounded-full bg-yrc-gold/40 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-yrc-maroon">Lead</span>}
+                        {m.userId === user.id && <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">You</span>}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {m.email} · {m.institution}
+                      </span>
+                    </span>
+                    <span className={cn("shrink-0 text-[11px] font-semibold", m.userId ? "text-emerald-700" : "text-muted-foreground")}>
+                      {m.userId ? "Signed in" : "Invited"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              {team.paymentStatus === "UNPAID" && (
+                <div className="mt-5">
+                  <InviteShare code={team.inviteCode} teamName={team.name} />
+                </div>
+              )}
+
+              <div className="mt-5 flex flex-wrap gap-3">
+                {isLeader && team.paymentStatus === "UNPAID" && (
+                  <>
+                    <Link href="/dashboard/checkout" className={cn(buttonVariants({ size: "lg" }), "h-11 rounded-xl px-5 font-bold")}>
+                      Choose add-ons &amp; pay
+                    </Link>
+                    <Link href="/dashboard/team/edit" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 gap-1.5 rounded-xl")}>
+                      <Pencil className="size-4" aria-hidden /> Edit team
+                    </Link>
+                  </>
+                )}
+                {!isLeader && team.paymentStatus === "UNPAID" && (
+                  <p className="text-sm text-muted-foreground">Your team lead completes payment for the whole team.</p>
+                )}
+                {team.paymentStatus === "PAID" && (
+                  <Link href="/dashboard/pass" className={cn(buttonVariants({ size: "lg" }), "h-11 gap-1.5 rounded-xl px-5 font-bold")} data-testid="pass-link">
+                    <QrCode className="size-4" aria-hidden /> Open my QR pass
+                  </Link>
+                )}
+                {paidOrder && (
+                  <a href={`/api/invoices/${paidOrder.id}`} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 gap-1.5 rounded-xl")} data-testid="receipt-link">
+                    <Download className="size-4" aria-hidden /> Receipt ({formatINR(paidOrder.totalPaise)})
+                  </a>
+                )}
+              </div>
+            </section>
+          ) : (
+            regState === "OPEN" && (
+              <div className="grid gap-6">
+                <section className="card-premium hairline-top flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-yrc-crimson to-yrc-maroon text-white">
+                    <UserPlus className="size-5" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-lg font-extrabold text-yrc-ink">Register a new team</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">You&apos;ll be the team lead: add teammates, then pay once for everyone.</p>
+                  </div>
+                  <Link href="/dashboard/team/new" className={cn(buttonVariants({ size: "lg" }), "h-11 shrink-0 rounded-xl px-6 font-bold")}>
+                    Create a team
+                  </Link>
+                </section>
+                <section className="card-premium p-6">
+                  <span className="grid size-11 place-items-center rounded-2xl bg-yrc-gold/30 text-yrc-maroon">
+                    <Users className="size-5" aria-hidden />
+                  </span>
+                  <h2 className="mt-4 text-lg font-extrabold text-yrc-ink">Join an existing team</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Got an invite link? Just open it. If your lead added <span className="font-semibold">{user.email}</span>, you&apos;re already in.
+                    Otherwise enter their code:
+                  </p>
+                  <div className="mt-4">
+                    <JoinForm email={user.email} />
+                  </div>
+                </section>
+              </div>
+            )
           )}
 
-          <div className="flex flex-wrap gap-3">
-            {isLeader && team.paymentStatus === "UNPAID" && (
-              <>
-                <Link href="/dashboard/checkout" className={cn(buttonVariants({ size: "lg" }), "h-11 px-6 font-bold")}>
-                  Choose add-ons &amp; pay
-                </Link>
-                <Link href="/dashboard/team/edit" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11")}>
-                  Edit team
-                </Link>
-              </>
-            )}
-            {!isLeader && team.paymentStatus === "UNPAID" && (
-              <p className="text-sm text-muted-foreground">Your team lead completes payment for the whole team.</p>
-            )}
-            {team.paymentStatus === "PAID" && (
-              <Link href="/dashboard/pass" className={cn(buttonVariants({ size: "lg" }), "h-11 px-6 font-bold")} data-testid="pass-link">
-                Open my QR pass
-              </Link>
-            )}
-            {paidOrder && (
-              <a href={`/api/invoices/${paidOrder.id}`} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11")} data-testid="receipt-link">
-                Download receipt ({formatINR(paidOrder.totalPaise)})
-              </a>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+          {me && (
+            <MyDetailsForm
+              initial={{
+                fullName: me.fullName,
+                email: me.email,
+                phone: me.phone ?? "",
+                institution: me.institution ?? "",
+                dietaryPref: me.dietaryPref ?? "VEG",
+                tshirtSize: (me.tshirtSize as PersonFields["tshirtSize"]) ?? "M",
+                githubUsername: me.githubUsername ?? "",
+              }}
+            />
+          )}
+        </div>
 
-      {team.paymentStatus === "PAID" && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Next steps before 29 January</CardTitle>
-            <CardDescription>Complete these before Round 1 closes.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ol className="grid gap-3 sm:grid-cols-3">
-              {[
-                { href: "/dashboard/problems", title: "1. Choose a problem statement", done: !!team.problemStatementId, doneText: "Chosen" },
-                { href: "/dashboard/abstract", title: "2. Submit your idea abstract", done: !!team.abstractLockedAt, doneText: "Submitted" },
-                { href: "/dashboard/pass", title: "3. Save your QR pass", done: false, doneText: "" },
-              ].map((s) => (
-                <li key={s.href}>
-                  <Link href={s.href} className="block h-full rounded-xl border p-4 text-sm transition hover:border-yrc-maroon hover:bg-accent" data-testid="next-step">
-                    <span className="font-bold">{s.title}</span>
-                    <span className={cn("mt-1 block text-xs font-semibold", s.done ? "text-emerald-700" : "text-muted-foreground")}>
-                      {s.done ? `✓ ${s.doneText}` : "Open →"}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </CardContent>
-        </Card>
-      )}
+        <JourneyTracker steps={steps} />
+      </div>
     </div>
   );
 }

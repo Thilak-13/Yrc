@@ -1,5 +1,5 @@
 import { fulfilOrder, markPaymentFailed } from "./checkout";
-import { queueReceiptEmail } from "./receipt-email";
+import { queueReceiptEmail } from "@/lib/notifications";
 import type { RazorpayEventJob } from "@/lib/queue";
 
 /** The single place Razorpay events are acted on — called by the BullMQ worker (or inline without Valkey). */

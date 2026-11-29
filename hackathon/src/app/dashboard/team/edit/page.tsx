@@ -23,7 +23,7 @@ async function EditTeamContent() {
   const leader = team.members.find((m) => m.isLeader)!;
 
   return (
-    <div className="grid max-w-3xl gap-2">
+    <div className="grid gap-2">
       <TeamForm
         mode="edit"
         tracks={tracks}

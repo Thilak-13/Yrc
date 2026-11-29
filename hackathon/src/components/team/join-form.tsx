@@ -8,10 +8,11 @@ import { Input } from "@/components/ui/input";
 import { joinTeam } from "@/app/dashboard/team/actions";
 import { Field, PersonInputs, emptyPerson, type PersonFields } from "./fields";
 
-export function JoinForm({ email }: { email: string }) {
+/** `defaultCode` pre-fills the code (from an invite link); `redirectTo` is where to go once joined. */
+export function JoinForm({ email, defaultCode = "", redirectTo }: { email: string; defaultCode?: string; redirectTo?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(defaultCode);
   const [me, setMe] = useState<PersonFields>({ ...emptyPerson(), email });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -28,6 +29,7 @@ export function JoinForm({ email }: { email: string }) {
         return;
       }
       toast.success("You've joined the team!");
+      if (redirectTo) router.push(redirectTo);
       router.refresh();
     });
   }

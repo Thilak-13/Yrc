@@ -13,7 +13,7 @@ function phaseAt(now: number, opens: number, starts: number, ends: number): Phas
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Counts down to the next milestone. Renders nothing until mounted to avoid a hydration mismatch. */
+/** Counts down to the next milestone. Renders a same-size placeholder until mounted (no hydration mismatch). */
 export function Countdown({ opensAt, startsAt, endsAt }: { opensAt: string; startsAt: string; endsAt: string }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -23,7 +23,7 @@ export function Countdown({ opensAt, startsAt, endsAt }: { opensAt: string; star
     return () => clearInterval(t);
   }, []);
 
-  if (now === null) return <div className="h-[104px]" aria-hidden />;
+  if (now === null) return <div className="h-[118px]" aria-hidden />;
   const phase = phaseAt(now, Date.parse(opensAt), Date.parse(startsAt), Date.parse(endsAt));
   if (phase.target === null) return <p className="text-lg font-bold text-yrc-gold">{phase.label}</p>;
 
@@ -31,17 +31,20 @@ export function Countdown({ opensAt, startsAt, endsAt }: { opensAt: string; star
   const parts = [
     { v: Math.floor(s / 86400), l: "Days" },
     { v: Math.floor((s % 86400) / 3600), l: "Hours" },
-    { v: Math.floor((s % 3600) / 60), l: "Min" },
-    { v: s % 60, l: "Sec" },
+    { v: Math.floor((s % 3600) / 60), l: "Minutes" },
+    { v: s % 60, l: "Seconds" },
   ];
   return (
     <div className="grid justify-items-center gap-3" role="timer" aria-live="off">
-      <p className="text-xs font-bold uppercase tracking-[0.25em] text-white/70">{phase.label}</p>
+      <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-white/60">{phase.label}</p>
       <div className="flex gap-2 sm:gap-3">
-        {parts.map((p) => (
-          <div key={p.l} className="w-16 rounded-2xl border border-white/15 bg-white/5 px-2 py-3 text-center backdrop-blur sm:w-20">
-            <div className="font-mono text-2xl font-black tabular-nums text-white sm:text-3xl">{pad(p.v)}</div>
-            <div className="mt-1 text-[10px] font-bold uppercase tracking-widest text-yrc-gold">{p.l}</div>
+        {parts.map((p, i) => (
+          <div key={p.l} className="flex items-center gap-2 sm:gap-3">
+            <div className="glass w-[4.5rem] rounded-2xl px-2 py-3 text-center sm:w-24 sm:py-4">
+              <div className="text-gold-gradient font-mono text-3xl font-black tabular-nums sm:text-4xl">{pad(p.v)}</div>
+              <div className="mt-1 text-[9px] font-bold uppercase tracking-[0.2em] text-white/55 sm:text-[10px]">{p.l}</div>
+            </div>
+            {i < parts.length - 1 && <span className="hidden text-2xl font-black text-white/25 sm:block">:</span>}
           </div>
         ))}
       </div>

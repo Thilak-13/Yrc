@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { CalendarDays, CreditCard, QrCode, UserPlus } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { LoginForm } from "./login-form";
 import { enabledSocialProviders } from "@/lib/auth";
@@ -20,14 +21,45 @@ async function LoginContent({ searchParams }: { searchParams: PageProps<"/login"
   return <LoginForm providers={enabledSocialProviders()} nextPath={nextPath} />;
 }
 
+const PERKS = [
+  { icon: UserPlus, text: "Register your team and invite teammates with a link" },
+  { icon: CreditCard, text: "Pay securely and download your receipt" },
+  { icon: QrCode, text: "Get your personal QR pass for the event" },
+];
+
 export default function LoginPage(props: PageProps<"/login">) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="app-backdrop flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="flex flex-1 items-center justify-center px-4 py-16">
-        <Suspense fallback={<div className="h-96 w-full max-w-md animate-pulse rounded-xl bg-muted" />}>
-          <LoginContent searchParams={props.searchParams} />
-        </Suspense>
+      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:py-16">
+        {/* Brand panel */}
+        <section className="bg-grain relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-yrc-crimson via-yrc-maroon to-yrc-ink p-8 text-white shadow-premium-lg sm:p-10">
+          <div className="pointer-events-none absolute -right-20 -top-20 size-72 rounded-full bg-yrc-gold/20 blur-3xl" />
+          <p className="relative text-xs font-black uppercase tracking-[0.3em] text-yrc-gold">YRC EEC flagship event</p>
+          <h1 className="relative mt-4 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">
+            YRC Hackathon <span className="text-gold-gradient">2027</span>
+          </h1>
+          <p className="relative mt-3 inline-flex items-center gap-2 text-sm font-medium text-white/75">
+            <CalendarDays className="size-4 text-yrc-gold" aria-hidden /> 29–30 January 2027 · 24 hours on campus
+          </p>
+          <ul className="relative mt-8 grid gap-3">
+            {PERKS.map((p) => (
+              <li key={p.text} className="glass flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-yrc-gold/20 text-yrc-gold">
+                  <p.icon className="size-4" aria-hidden />
+                </span>
+                {p.text}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Form */}
+        <div className="flex justify-center lg:justify-start">
+          <Suspense fallback={<div className="h-[30rem] w-full max-w-md animate-pulse rounded-3xl bg-muted" />}>
+            <LoginContent searchParams={props.searchParams} />
+          </Suspense>
+        </div>
       </main>
       <SiteFooter />
     </div>

@@ -9,19 +9,36 @@ import { cancelOpenOrders } from "@/lib/billing/stock";
 import { violatedConstraint } from "@/lib/db-errors";
 import { formatISTDate } from "@/lib/event-format";
 import { getEventSettings, registrationState } from "@/lib/event-settings";
+import { notifySafely, queueTeamInvites } from "@/lib/notifications";
 import { formatTeamCode, generateInviteCode } from "@/lib/teams/codes";
 import {
   fieldErrorsOf,
   joinTeamSchema,
+  myDetailsSchema,
   teamFormSchema,
   type ActionResult,
   type JoinTeamInput,
+  type MyDetailsInput,
   type TeamFormInput,
 } from "@/lib/teams/validation";
 
 async function currentUser() {
   const session = await auth.api.getSession({ headers: await headers() });
   return session?.user ?? null;
+}
+
+/**
+ * Sign-in by emailed code never asks for a name, so the header and admin lists would show an
+ * email address. Keep the account name in step with the name on the team registration.
+ * Best-effort, via Better Auth so cached sessions pick it up.
+ */
+async function rememberName(userId: string, fullName: string) {
+  try {
+    const ctx = await auth.$context;
+    await ctx.internalAdapter.updateUser(userId, { name: fullName.trim() });
+  } catch (e) {
+    console.error("[teams] couldn't update account name:", (e as Error).message);
+  }
 }
 
 async function ensureRegistrationOpen(): Promise<string | null> {
@@ -64,7 +81,7 @@ export async function createTeam(input: TeamFormInput): Promise<ActionResult<{ t
   }
 
   try {
-    const teamId = await db.transaction(async (tx) => {
+    const { teamId, inviteIds } = await db.transaction(async (tx) => {
       const [existing] = await tx.select({ id: teamMembers.id }).from(teamMembers).where(eq(teamMembers.userId, user.id));
       if (existing) throw new UserFacingError("You're already on a team.");
 
@@ -74,12 +91,18 @@ export async function createTeam(input: TeamFormInput): Promise<ActionResult<{ t
         .values({ name, trackId, leaderId: user.id, teamCode: formatTeamCode(Number(n)), inviteCode: generateInviteCode() })
         .returning({ id: teams.id });
 
-      await tx.insert(teamMembers).values([
-        { ...leader, id: undefined, teamId: team.id, userId: user.id, isLeader: true, email: leaderEmail },
-        ...members.map((m) => ({ ...m, id: undefined, teamId: team.id })),
-      ]);
-      return team.id;
+      const inserted = await tx
+        .insert(teamMembers)
+        .values([
+          { ...leader, id: undefined, teamId: team.id, userId: user.id, isLeader: true, email: leaderEmail },
+          ...members.map((m) => ({ ...m, id: undefined, teamId: team.id })),
+        ])
+        .returning({ id: teamMembers.id, isLeader: teamMembers.isLeader });
+      return { teamId: team.id, inviteIds: inserted.filter((r) => !r.isLeader).map((r) => r.id) };
     });
+    // After the commit, and best-effort: a mail problem must never undo the registration.
+    await notifySafely("team invites", () => queueTeamInvites(teamId, inviteIds));
+    await rememberName(user.id, leader.fullName);
     return { ok: true, data: { teamId } };
   } catch (e) {
     if (e instanceof UserFacingError) return { ok: false, error: e.message };
@@ -102,7 +125,7 @@ export async function updateTeam(input: TeamFormInput): Promise<ActionResult> {
   if (members.some((m) => m.email === leaderEmail)) return { ok: false, error: "You're already listed as the team lead." };
 
   try {
-    await db.transaction(async (tx) => {
+    const { teamId, inviteIds } = await db.transaction(async (tx) => {
       // Lock the team row so concurrent edits / checkouts serialise.
       const [team] = await tx.select().from(teams).where(eq(teams.leaderId, user.id)).for("update");
       if (!team) throw new UserFacingError("Only the team lead can edit the team.");
@@ -138,14 +161,19 @@ export async function updateTeam(input: TeamFormInput): Promise<ActionResult> {
         : [];
       const ownedIds = new Set(owned.map((o) => o.id));
 
+      const added: string[] = [];
       for (const m of members) {
         if (m.id && ownedIds.has(m.id)) {
           await tx.update(teamMembers).set({ ...m, id: undefined }).where(eq(teamMembers.id, m.id));
         } else {
-          await tx.insert(teamMembers).values({ ...m, id: undefined, teamId: team.id });
+          const [row] = await tx.insert(teamMembers).values({ ...m, id: undefined, teamId: team.id }).returning({ id: teamMembers.id });
+          added.push(row.id);
         }
       }
+      return { teamId: team.id, inviteIds: added };
     });
+    await notifySafely("team invites", () => queueTeamInvites(teamId, inviteIds));
+    await rememberName(user.id, leader.fullName);
     return { ok: true };
   } catch (e) {
     if (e instanceof UserFacingError) return { ok: false, error: e.message };
@@ -180,6 +208,7 @@ export async function joinTeam(input: JoinTeamInput): Promise<ActionResult> {
       await cancelOpenOrders(tx, team.id); // headcount changed, so any pending checkout is stale
       await tx.insert(teamMembers).values({ ...member, teamId: team.id, userId: user.id, email: user.email.toLowerCase() });
     });
+    await rememberName(user.id, member.fullName);
     return { ok: true };
   } catch (e) {
     if (e instanceof UserFacingError) return { ok: false, error: e.message };
@@ -187,6 +216,25 @@ export async function joinTeam(input: JoinTeamInput): Promise<ActionResult> {
     if (msg) return { ok: false, error: msg === ALREADY_REGISTERED ? "You're already on a team." : msg };
     throw e;
   }
+}
+
+/**
+ * Any member (lead included) can correct their own details: phone, college, food preference,
+ * T-shirt size, GitHub. Allowed until registration closes, even after payment, because these
+ * don't change the price but do drive catering and T-shirt orders.
+ */
+export async function updateMyDetails(input: MyDetailsInput): Promise<ActionResult> {
+  const user = await currentUser();
+  if (!user) return { ok: false, error: "Please sign in again." };
+  if (registrationState(await getEventSettings()) === "CLOSED") {
+    return { ok: false, error: "Registration has closed, so details are locked. Contact the organisers for changes." };
+  }
+  const parsed = myDetailsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsOf(parsed.error) };
+  const updated = await db.update(teamMembers).set(parsed.data).where(eq(teamMembers.userId, user.id)).returning({ id: teamMembers.id });
+  if (!updated.length) return { ok: false, error: "You're not on a team yet." };
+  await rememberName(user.id, parsed.data.fullName);
+  return { ok: true };
 }
 
 class UserFacingError extends Error {}

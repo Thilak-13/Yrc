@@ -7,6 +7,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getPassForUser, passQrSvg, type EntitlementType } from "@/lib/pass/issue";
 import { getUserAndTeam } from "@/lib/session-user";
+import { formatEventDates } from "@/lib/event-format";
+import { getEventSettings } from "@/lib/event-settings";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "My event pass" };
@@ -69,45 +71,53 @@ async function PassContent() {
     );
   }
 
-  const svg = await passQrSvg(pass.token);
+  const [svg, settings] = await Promise.all([passQrSvg(pass.token), getEventSettings()]);
   const diet = pass.member.dietaryPref ? DIET[pass.member.dietaryPref] : null;
 
   return (
     <div className="mx-auto grid max-w-md gap-6 print:max-w-none">
-      <Card className="overflow-hidden print:border-2 print:border-black print:shadow-none" data-testid="pass-card">
-        <div className="h-2 bg-gradient-to-r from-yrc-crimson via-yrc-maroon to-yrc-gold print:bg-black" />
-        <CardHeader className="text-center">
-          <CardDescription className="text-xs font-black uppercase tracking-[0.25em] text-yrc-crimson print:text-black">
-            YRC Hackathon 2027 · Event pass
-          </CardDescription>
-          <CardTitle className="text-2xl font-extrabold" data-testid="pass-name">
+      <article className="overflow-hidden rounded-[1.75rem] bg-white shadow-premium-lg ring-1 ring-black/[0.06] print:rounded-none print:shadow-none print:ring-2 print:ring-black" data-testid="pass-card">
+        {/* Ticket header */}
+        <div className="bg-grain relative overflow-hidden bg-gradient-to-br from-yrc-crimson via-yrc-maroon to-yrc-ink px-6 pb-7 pt-6 text-center text-white print:bg-none print:text-black">
+          <div className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-yrc-gold/25 blur-2xl print:hidden" />
+          <p className="relative text-[11px] font-black uppercase tracking-[0.3em] text-yrc-gold print:text-black">YRC Hackathon 2027 · Event pass</p>
+          <h2 className="relative mt-3 text-3xl font-extrabold tracking-tight" data-testid="pass-name">
             {pass.member.fullName}
-          </CardTitle>
-          <CardDescription>
-            <span className="font-mono font-bold text-foreground" data-testid="pass-team-code">
+          </h2>
+          <p className="relative mt-1 text-sm text-white/75 print:text-black">
+            <span className="font-mono font-bold text-white print:text-black" data-testid="pass-team-code">
               {pass.team.teamCode}
             </span>{" "}
             · {pass.team.name} · {pass.team.trackName}
-          </CardDescription>
-          <div className="mt-1 flex flex-wrap justify-center gap-2">
+          </p>
+          <div className="relative mt-3 flex flex-wrap justify-center gap-2">
             {diet && (
               <Badge variant="outline" className={cn("h-6 border px-2.5 font-bold", diet.className)} data-testid="pass-diet">
                 {diet.label}
               </Badge>
             )}
             {pass.member.tshirtSize && (
-              <Badge variant="outline" className="h-6 px-2.5 font-bold">
+              <Badge variant="outline" className="h-6 border-white/30 bg-white/10 px-2.5 font-bold text-white print:text-black">
                 T-shirt {pass.member.tshirtSize}
               </Badge>
             )}
           </div>
-        </CardHeader>
-        <CardContent className="grid justify-items-center gap-3">
+        </div>
+
+        {/* Perforation: notches on both edges and a dashed tear line */}
+        <div className="relative h-6 print:hidden" aria-hidden>
+          <span className="absolute -left-3 top-0 size-6 rounded-full bg-background ring-1 ring-black/[0.06]" />
+          <span className="absolute -right-3 top-0 size-6 rounded-full bg-background ring-1 ring-black/[0.06]" />
+          <span className="absolute inset-x-6 top-1/2 border-t-2 border-dashed border-border" />
+        </div>
+
+        {/* QR */}
+        <div className="grid justify-items-center gap-3 px-6 pb-6">
           <div
             role="img"
             aria-label={`QR code event pass for ${pass.member.fullName}`}
             data-testid="pass-qr"
-            className="w-full max-w-[18rem] rounded-2xl bg-white p-3 ring-1 ring-border [&_svg]:h-auto [&_svg]:w-full print:max-w-[12cm] print:ring-0"
+            className="w-full max-w-[17rem] rounded-2xl bg-white p-3 ring-1 ring-black/10 [&_svg]:h-auto [&_svg]:w-full print:max-w-[12cm] print:ring-0"
             // Generated server-side by the qrcode library from our own signed token.
             dangerouslySetInnerHTML={{ __html: svg }}
           />
@@ -117,8 +127,20 @@ async function PassContent() {
               {pass.shortCode}
             </span>
           </p>
-        </CardContent>
-      </Card>
+        </div>
+
+        {/* Ticket footer */}
+        <div className="grid grid-cols-2 border-t border-dashed bg-secondary/50 text-center text-xs print:bg-white">
+          <div className="border-r border-dashed px-3 py-3">
+            <p className="font-bold uppercase tracking-wider text-muted-foreground">When</p>
+            <p className="mt-0.5 font-semibold text-yrc-ink">{formatEventDates(settings.startsAt, settings.endsAt)}</p>
+          </div>
+          <div className="px-3 py-3">
+            <p className="font-bold uppercase tracking-wider text-muted-foreground">Where</p>
+            <p className="mt-0.5 font-semibold text-yrc-ink">EEC, Ramapuram</p>
+          </div>
+        </div>
+      </article>
 
       <Card className="print:shadow-none">
         <CardHeader>

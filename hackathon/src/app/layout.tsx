@@ -21,6 +21,14 @@ export const metadata: Metadata = {
   description:
     "YRC Hackathon 2027 — a 24-hour flagship hackathon hosted by the Youth Red Cross, Easwari Engineering College. 29–30 January 2027.",
   icons: { icon: "/yrc-logo.png" },
+  // Absolute URLs for the share image (WhatsApp, LinkedIn) need the public address.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  openGraph: {
+    title: "YRC Hackathon 2027",
+    description: "A 24-hour hackathon by the Youth Red Cross, Easwari Engineering College · 29–30 January 2027",
+    siteName: "YRC Hackathon 2027",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

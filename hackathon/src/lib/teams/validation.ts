@@ -50,7 +50,11 @@ export const joinTeamSchema = z.object({
   member: memberSchema.omit({ email: true, id: true }),
 });
 
+/** What a member may change about themselves (not their email, which is their sign-in). */
+export const myDetailsSchema = memberSchema.omit({ id: true, email: true });
+
 export type MemberInput = z.input<typeof memberSchema>;
+export type MyDetailsInput = z.input<typeof myDetailsSchema>;
 export type TeamFormInput = z.input<typeof teamFormSchema>;
 export type JoinTeamInput = z.input<typeof joinTeamSchema>;
 

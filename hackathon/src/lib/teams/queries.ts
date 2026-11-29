@@ -35,6 +35,25 @@ export async function getTeamById(teamId: string) {
 
 export type TeamWithMembers = NonNullable<Awaited<ReturnType<typeof getTeamById>>>;
 
+/** Public facts about a team for its invite page: never personal details beyond the lead's name. */
+export async function getInvite(inviteCode: string) {
+  const code = inviteCode.trim().toUpperCase();
+  if (!/^[A-Z0-9]{8}$/.test(code)) return null;
+  const team = await db.query.teams.findFirst({ where: eq(teams.inviteCode, code), with: { track: true, members: true } });
+  if (!team) return null;
+  return {
+    id: team.id,
+    name: team.name,
+    teamCode: team.teamCode,
+    inviteCode: team.inviteCode,
+    trackName: team.track.name,
+    leadName: team.members.find((m) => m.isLeader)?.fullName ?? "the team lead",
+    memberCount: team.members.length,
+    maxTeamSize: team.track.maxTeamSize,
+    paid: team.paymentStatus !== "UNPAID",
+  };
+}
+
 export async function getActiveTracks() {
   return db.select().from(tracks).where(eq(tracks.isActive, true)).orderBy(asc(tracks.name));
 }

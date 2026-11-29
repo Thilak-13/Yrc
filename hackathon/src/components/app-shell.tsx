@@ -19,13 +19,25 @@ const NAV: { href: string; label: string; roles: UserRole[] }[] = [
   { href: "/admin/people", label: "People", roles: ["ADMIN"] },
 ];
 
+function initials(nameOrEmail: string) {
+  const base = nameOrEmail.includes("@") ? nameOrEmail.split("@")[0] : nameOrEmail;
+  const parts = base.split(/[\s._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
+}
+
 export function AppShell({ session, title, children }: { session: Session; title: string; children: React.ReactNode }) {
   const role = normaliseRole(session.user.role);
   const links = NAV.filter((n) => n.roles.includes(role));
+  const who = session.user.name || session.user.email;
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="app-backdrop flex min-h-dvh flex-col">
       <SiteHeader>
-        <span className="hidden text-sm font-medium sm:inline">{session.user.name || session.user.email}</span>
+        <span className="hidden items-center gap-2 sm:flex">
+          <span className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-yrc-crimson to-yrc-maroon text-[11px] font-bold text-white shadow-sm" aria-hidden>
+            {initials(who)}
+          </span>
+          <span className="max-w-[14rem] truncate text-sm font-medium">{who}</span>
+        </span>
         {/* Hidden on phones so the event name in the header isn't cut off. */}
         <span className="hidden sm:inline-flex">
           <Badge variant="secondary" data-testid="role-badge">
@@ -35,10 +47,16 @@ export function AppShell({ session, title, children }: { session: Session; title
         <SignOutButton />
       </SiteHeader>
       {links.length > 1 && <ShellNav links={links.map(({ href, label }) => ({ href, label }))} />}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
         <ShellTitle fallback={title} />
         <div className="mt-6">{children}</div>
       </main>
+      <footer className="border-t border-black/[0.06] py-5 text-center text-xs text-muted-foreground">
+        YRC Hackathon 2027 · Need help? Write to{" "}
+        <a href="mailto:yrc@eec.srmrmp.edu.in" className="font-semibold text-yrc-maroon hover:underline">
+          yrc@eec.srmrmp.edu.in
+        </a>
+      </footer>
     </div>
   );
 }

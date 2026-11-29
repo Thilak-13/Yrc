@@ -6,7 +6,7 @@
 import { Worker } from "bullmq";
 import { processRazorpayEvent } from "@/lib/billing/process-event";
 import { releaseStaleOrders } from "@/lib/billing/checkout";
-import { sendReceiptEmail } from "@/lib/billing/receipt-email";
+import { sendEmailJob } from "@/lib/notifications";
 import { getQueue, queueConnection, QUEUES, type EmailJob, type RazorpayEventJob } from "@/lib/queue";
 
 const connection = queueConnection();
@@ -17,7 +17,7 @@ if (!connection) {
 
 const workers = [
   new Worker<RazorpayEventJob>(QUEUES.razorpay, async (job) => processRazorpayEvent(job.data), { connection, concurrency: 4 }),
-  new Worker<EmailJob>(QUEUES.email, async (job) => sendReceiptEmail(job.data.orderId), { connection, concurrency: 2 }),
+  new Worker<EmailJob>(QUEUES.email, async (job) => sendEmailJob(job.data), { connection, concurrency: 2 }),
   new Worker(QUEUES.maintenance, async () => ({ releasedStaleOrders: await releaseStaleOrders(30) }), { connection }),
 ];
 

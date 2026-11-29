@@ -11,7 +11,7 @@ async function NewTeamContent() {
   if (team || registrationState(await getEventSettings()) !== "OPEN") redirect("/dashboard");
   const tracks = await getActiveTracks();
   return (
-    <div className="grid max-w-3xl gap-2">
+    <div className="grid gap-2">
       <TeamForm mode="create" tracks={tracks} leaderEmail={user.email} />
     </div>
   );
