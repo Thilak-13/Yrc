@@ -5,7 +5,7 @@ import { nextCookies } from "better-auth/next-js";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { sendOtpEmail } from "@/lib/mailer";
+import { sendOtpEmail, smtpHealth } from "@/lib/mailer";
 import { getValkey } from "@/lib/valkey";
 import { allowOtpSendForEmail } from "@/lib/otp-throttle";
 import { isBootstrapAdmin } from "@/lib/roles";
@@ -140,6 +140,14 @@ export const auth = betterAuth({
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/email-otp/send-verification-otp") return;
+      // Better Auth answers "sent" even if the email then fails, so check delivery works first.
+      const mail = await smtpHealth();
+      if (!mail.ok) {
+        console.error(`[auth] refusing sign-in code: ${mail.detail}`);
+        throw new APIError("SERVICE_UNAVAILABLE", {
+          message: "We can't send sign-in emails right now. Please try again in a few minutes, or contact the organisers.",
+        });
+      }
       const email = typeof ctx.body?.email === "string" ? ctx.body.email : "";
       if (email && !(await allowOtpSendForEmail(email))) {
         throw new APIError("TOO_MANY_REQUESTS", {

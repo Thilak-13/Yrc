@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { smtpHealth } from "@/lib/mailer";
 import { AdminSkeleton } from "@/components/page-skeleton";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -77,6 +78,21 @@ const th = "px-3 py-2 text-left text-xs font-bold uppercase tracking-wider text-
 const td = "px-3 py-2 align-middle";
 const num = "px-3 py-2 text-right tabular-nums";
 
+async function EmailStatus() {
+  const h = await smtpHealth();
+  if (h.ok && h.mode === "smtp") {
+    return <p className="text-xs font-medium text-emerald-700" data-testid="email-status">✓ Sign-in and receipt emails are working.</p>;
+  }
+  if (h.ok) {
+    return <p className="text-xs text-muted-foreground" data-testid="email-status">Development mode: sign-in codes are printed to the server console.</p>;
+  }
+  return (
+    <div className="rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive" role="alert" data-testid="email-status">
+      <strong>Sign-in emails aren&apos;t working.</strong> Nobody can sign in with an emailed code until this is fixed. {h.detail}
+    </div>
+  );
+}
+
 async function AdminContent(props: PageProps<"/admin">) {
   await requireRole(ADMIN_ROLES); // defence in depth; the layout also gates this route
   const sp = await props.searchParams;
@@ -112,6 +128,7 @@ async function AdminContent(props: PageProps<"/admin">) {
 
   return (
     <div className="grid gap-6" data-testid="admin-dashboard">
+      <EmailStatus />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           Live operations · updated {updatedAt} IST <span className="print:hidden">· reload for the latest numbers</span>

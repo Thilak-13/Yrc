@@ -14,14 +14,67 @@ export function isSmtpConfigured() {
 }
 
 let transporter: Transporter | undefined;
+let transporterKey = "";
 function getTransporter() {
-  transporter ??= nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT ?? 587),
-    secure: Number(process.env.SMTP_PORT) === 465,
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-  });
+  const key = [process.env.SMTP_HOST, process.env.SMTP_PORT, process.env.SMTP_USER].join("|");
+  if (!transporter || key !== transporterKey) {
+    transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT ?? 587),
+      secure: Number(process.env.SMTP_PORT) === 465,
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      // Fail fast: a dead mail server must not hold a sign-in request for minutes.
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
+    });
+    transporterKey = key;
+  }
   return transporter;
+}
+
+export type SmtpHealth = { ok: boolean; mode: "smtp" | "dev-console" | "missing"; detail?: string; checkedAt: Date };
+
+let healthCache: { health: SmtpHealth; until: number } | null = null;
+
+function remember(health: SmtpHealth, now: number) {
+  healthCache = { health, until: now + (health.ok ? 5 * 60_000 : 30_000) };
+  return health;
+}
+
+/**
+ * Can sign-in emails actually be sent? Better Auth reports success for a code request even
+ * when the email fails (it only logs the error), so sign-in checks this *before* creating a
+ * code, and the admin dashboard shows it. Cached: 5 min when healthy, 30 s after a failure.
+ */
+export async function smtpHealth(now = Date.now()): Promise<SmtpHealth> {
+  if (!isSmtpConfigured()) {
+    return process.env.NODE_ENV === "production"
+      ? { ok: false, mode: "missing", detail: "SMTP isn't configured (SMTP_HOST, SMTP_USER, SMTP_PASS).", checkedAt: new Date(now) }
+      : { ok: true, mode: "dev-console", detail: "Development: codes are printed to the server console.", checkedAt: new Date(now) };
+  }
+  if (healthCache && healthCache.until > now) return healthCache.health;
+  try {
+    await getTransporter().verify();
+    return remember({ ok: true, mode: "smtp", checkedAt: new Date(now) }, now);
+  } catch (e) {
+    return remember({ ok: false, mode: "smtp", detail: `SMTP check failed: ${(e as Error).message}`, checkedAt: new Date(now) }, now);
+  }
+}
+
+/** Test helper. */
+export function resetSmtpHealthCache() {
+  healthCache = null;
+}
+
+/** Sends through SMTP; a failure marks email as unhealthy so the next sign-ins are told at once. */
+async function deliver(message: Parameters<Transporter["sendMail"]>[0]) {
+  try {
+    await getTransporter().sendMail(message);
+  } catch (e) {
+    remember({ ok: false, mode: "smtp", detail: `Sending failed: ${(e as Error).message}`, checkedAt: new Date() }, Date.now());
+    throw e;
+  }
 }
 
 export async function sendOtpEmail({ email, otp, type }: { email: string; otp: string; type: OtpType }) {
@@ -37,7 +90,7 @@ export async function sendOtpEmail({ email, otp, type }: { email: string; otp: s
     return;
   }
 
-  await getTransporter().sendMail({
+  await deliver({
     from: process.env.SMTP_FROM,
     to: email,
     subject,
@@ -61,5 +114,5 @@ export async function sendMail(msg: { to: string; subject: string; text: string;
     console.info(`[dev-mailer] email to ${msg.to}: ${msg.subject}`);
     return;
   }
-  await getTransporter().sendMail({ from: process.env.SMTP_FROM, ...msg });
+  await deliver({ from: process.env.SMTP_FROM, ...msg });
 }

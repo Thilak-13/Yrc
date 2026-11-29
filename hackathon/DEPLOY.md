@@ -19,7 +19,7 @@ One VPS in an Indian region (Mumbai, Bengaluru or Chennai), running **Coolify v4
 ## 2. Environment (Coolify → your app → Environment Variables)
 Required: `NEXT_PUBLIC_APP_URL` (e.g. `https://hackathon.yrceec.org.in`), `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `POSTGRES_PASSWORD`, `QR_SIGNING_SECRET` (`openssl rand -hex 32`), `ADMIN_EMAILS`.
 
-Required before registration opens: `SMTP_*` (sign-in codes are emailed; production refuses to run without SMTP), and Razorpay: `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
+Required before registration opens: `SMTP_*` (sign-in codes are emailed; while email isn't working, code requests are refused and the admin dashboard shows a red warning, so check it after deploying), and Razorpay: `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
 
 Optional: `GOOGLE_CLIENT_*`, `GITHUB_CLIENT_*` (their buttons appear once set).
 
@@ -32,7 +32,9 @@ Deploy the compose stack, then load the placeholder event data once:
 ```bash
 docker compose exec worker node dist/seed.js
 ```
-Sign in with an `ADMIN_EMAILS` address to get the admin role.
+Sign in with an `ADMIN_EMAILS` address to get the admin role. Then:
+- **Event setup** (`/admin/setup`): replace the placeholder dates, tracks, fees, add-ons, problem statements and rounds.
+- **People** (`/admin/people`): after volunteers, judges and mentors sign in once, give them their role here.
 
 ## 4. Razorpay
 1. Dashboard → Account & Settings → API Keys. Start with **Test Mode** keys and switch to Live after KYC.

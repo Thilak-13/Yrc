@@ -18,7 +18,7 @@ pnpm dev                       # http://localhost:3000
 pnpm worker                    # second terminal: Razorpay events, receipt emails, stale-checkout sweep
 ```
 
-Without SMTP credentials, development prints sign-in codes to the server console (`[dev-mailer] … OTP for …`). Production refuses to start an OTP send without SMTP.
+Without SMTP credentials, development prints sign-in codes to the server console (`[dev-mailer] … OTP for …`). In production, if email can't be sent (SMTP missing or failing), code requests are refused with a clear message instead of a false "sent", and the admin dashboard shows a red warning.
 
 Emails listed in `ADMIN_EMAILS` become `ADMIN` the first time they sign in.
 
