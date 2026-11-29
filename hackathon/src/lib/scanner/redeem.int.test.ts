@@ -106,6 +106,25 @@ describe.skipIf(!url)("scanner redemption (integration)", async () => {
     expect((await redeemPass({ token: forged, mode: "GATE_CHECKIN", volunteerUserId: VOLUNTEER })).status).toBe("INVALID_PASS");
   });
 
+  it("accepts the short code printed under the QR, and rejects wrong ones", async () => {
+    const { passShortCode } = await import("@/lib/pass/issue");
+    const [asha] = await db
+      .select({ teamCode: schema.teams.teamCode })
+      .from(schema.teamMembers)
+      .innerJoin(schema.teams, eq(schema.teams.id, schema.teamMembers.teamId))
+      .where(eq(schema.teamMembers.id, m.Asha));
+    const code = passShortCode(asha.teamCode, m.Asha);
+    // MERCH before check-in → NOT_ENTITLED, which proves the code resolved to Asha without redeeming anything.
+    for (const typed of [code, code.toLowerCase(), `  ${code} `]) {
+      const r = await redeemPass({ token: typed, mode: "MERCH", volunteerUserId: VOLUNTEER });
+      expect(r.status).toBe("NOT_ENTITLED");
+      expect("person" in r && r.person.fullName).toBe("Asha");
+    }
+    for (const bad of [code.replace(/.$/, (c) => (c === "0" ? "1" : "0")), `YRC27-999-${code.slice(-8)}`, "YRC27-001"]) {
+      expect((await redeemPass({ token: bad, mode: "MERCH", volunteerUserId: VOLUNTEER })).status).toBe("INVALID_PASS");
+    }
+  });
+
   it("refuses an unpaid team's pass", async () => {
     const r = await redeemPass({ token: pass("Unpaid"), mode: "GATE_CHECKIN", volunteerUserId: VOLUNTEER });
     expect(r.status).toBe("UNPAID");

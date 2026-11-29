@@ -4,6 +4,29 @@ import { entitlements, teamMembers, teams, user } from "@/db/schema";
 import { verifyPassToken } from "@/lib/pass/token";
 import { SCAN_MODES, SCAN_MODE_LABELS, type ScanCounts, type ScanMode, type ScannedPerson, type ScanResult } from "./contract";
 
+const SHORT_CODE = /^(YRC27-\d{3,})-([0-9A-F]{8})$/i;
+
+/**
+ * Accepts either the signed QR token, or the short code printed under the QR on the pass
+ * (e.g. YRC27-001-4071A2FB) that volunteers type when the camera can't read the screen.
+ * The short code must match exactly one member of that team; otherwise it's rejected.
+ */
+export async function resolvePassInput(input: string): Promise<string | null> {
+  const text = (input ?? "").trim();
+  const fromToken = verifyPassToken(text);
+  if (fromToken) return fromToken;
+
+  const m = SHORT_CODE.exec(text);
+  if (!m) return null;
+  const rows = await db
+    .select({ id: teamMembers.id })
+    .from(teamMembers)
+    .innerJoin(teams, eq(teams.id, teamMembers.teamId))
+    .where(and(eq(teams.teamCode, m[1].toUpperCase()), sql`replace(${teamMembers.id}::text, '-', '') like ${m[2].toLowerCase() + "%"}`))
+    .limit(2);
+  return rows.length === 1 ? rows[0].id : null;
+}
+
 /**
  * Redeems one entitlement (`mode`) for the holder of a scanned pass, at most once.
  *
@@ -15,7 +38,7 @@ import { SCAN_MODES, SCAN_MODE_LABELS, type ScanCounts, type ScanMode, type Scan
 export async function redeemPass(input: { token: string; mode: ScanMode; volunteerUserId: string }): Promise<ScanResult> {
   const { token, mode, volunteerUserId } = input;
 
-  const memberId = verifyPassToken(token);
+  const memberId = await resolvePassInput(token);
   if (!memberId) return { ok: false, status: "INVALID_PASS", mode };
 
   const [row] = await db

@@ -25,7 +25,7 @@ export function ManualEntry({ onSubmit, disabled }: { onSubmit: (token: string) 
           id="manual-token"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="YRC1.…"
+          placeholder="YRC27-001-4071A2FB or YRC1.…"
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
