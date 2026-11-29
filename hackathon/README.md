@@ -13,6 +13,7 @@ Requires Node.js ≥ 26.13.1 in production (Next.js 16 also runs on Node 22 for 
 cp .env.example .env.local     # then fill in BETTER_AUTH_SECRET and DATABASE_URL
 pnpm install
 pnpm db:migrate                # apply migrations in ./drizzle
+pnpm db:seed                   # placeholder tracks, add-ons, problems, rounds (safe to re-run)
 pnpm dev                       # http://localhost:3000
 ```
 
@@ -37,4 +38,6 @@ Everything below is optional during development. Add it to `.env.local` (or the 
 |---|---|
 | `pnpm dev` / `pnpm build` / `pnpm start` | Run, build, serve |
 | `pnpm typecheck` / `pnpm lint` / `pnpm test` | TypeScript, ESLint, Vitest unit tests |
+| `pnpm test:int` | Unit + database integration tests (needs a disposable `TEST_DATABASE_URL`; defaults to local `hackathon_test`) |
 | `pnpm db:generate` / `pnpm db:migrate` / `pnpm db:studio` | Drizzle migrations and browser |
+| `pnpm db:seed` | Idempotent seed of placeholder event data (`src/db/seed-data.ts`) |

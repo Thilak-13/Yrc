@@ -11,7 +11,9 @@
     "test": "vitest run",
     "db:generate": "node --env-file=.env.local ./node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node --env-file=.env.local ./node_modules/drizzle-kit/bin.cjs migrate",
-    "db:studio": "node --env-file=.env.local ./node_modules/drizzle-kit/bin.cjs studio"
+    "db:studio": "node --env-file=.env.local ./node_modules/drizzle-kit/bin.cjs studio",
+    "db:seed": "tsx --env-file=.env.local src/db/seed-cli.ts",
+    "test:int": "TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgresql://hackuser:devpass@localhost:5432/hackathon_test} vitest run"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",
