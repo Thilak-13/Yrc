@@ -7,6 +7,7 @@ import { teamCodeSeq, teamMembers, teams, tracks } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { cancelOpenOrders } from "@/lib/billing/stock";
 import { violatedConstraint } from "@/lib/db-errors";
+import { formatISTDate } from "@/lib/event-format";
 import { getEventSettings, registrationState } from "@/lib/event-settings";
 import { formatTeamCode, generateInviteCode } from "@/lib/teams/codes";
 import {
@@ -24,8 +25,9 @@ async function currentUser() {
 }
 
 async function ensureRegistrationOpen(): Promise<string | null> {
-  const state = registrationState(await getEventSettings());
-  if (state === "NOT_YET_OPEN") return "Registration hasn't opened yet. It opens on 10 December 2026.";
+  const settings = await getEventSettings();
+  const state = registrationState(settings);
+  if (state === "NOT_YET_OPEN") return `Registration hasn't opened yet. It opens on ${formatISTDate(settings.registrationOpensAt)}.`;
   if (state === "CLOSED") return "Registration has closed.";
   return null;
 }

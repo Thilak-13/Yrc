@@ -1,16 +1,9 @@
 /**
+ * Landing-page copy that isn't edited from /admin/setup (dates and the schedule are).
  * Landing-page copy. Items marked `placeholder: true` are stand-ins until the organisers
  * confirm them — they render with a "To be confirmed" tag so nobody mistakes them for final.
  */
 
-export const SCHEDULE = [
-  { when: "10 Dec 2026", title: "Registration opens", detail: "Form your team and register online.", placeholder: false },
-  { when: "20 Jan 2027", title: "Registration & idea abstracts close", detail: "Submit your team's idea abstract for Round 1.", placeholder: true },
-  { when: "29 Jan · 9:00 AM", title: "Opening & hacking begins", detail: "Check in at the gate with your QR pass. The 24-hour clock starts.", placeholder: false },
-  { when: "29 Jan · 8:00 PM", title: "Mid-point review", detail: "Mentors and judges review your prototype.", placeholder: true },
-  { when: "30 Jan · 5:00 AM", title: "Code freeze", detail: "Final submissions lock at 7:00 AM.", placeholder: true },
-  { when: "30 Jan · 9:00 AM", title: "Finale & results", detail: "Live pitches from finalists, then the winners are announced.", placeholder: true },
-];
 
 export const PRIZES = [
   { place: "1st", title: "Winner", detail: "To be announced", placeholder: true },

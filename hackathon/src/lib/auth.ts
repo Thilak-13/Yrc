@@ -2,10 +2,12 @@ import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { emailOTP } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { sendOtpEmail } from "@/lib/mailer";
 import { getValkey } from "@/lib/valkey";
+import { allowOtpSendForEmail } from "@/lib/otp-throttle";
 import { isBootstrapAdmin } from "@/lib/roles";
 
 /** OAuth providers are enabled only once their credentials are configured. */
@@ -17,6 +19,13 @@ export function enabledSocialProviders() {
 }
 
 const providers = enabledSocialProviders();
+
+const csv = (v: string | undefined) => (v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+// Where the real client IP comes from (rate limits are per IP). The default, a single-value
+// X-Forwarded-For, is right behind Coolify's proxy. Behind Cloudflare set
+// CLIENT_IP_HEADERS=cf-connecting-ip; behind a chain of proxies list them in TRUSTED_PROXIES.
+const clientIpHeaders = csv(process.env.CLIENT_IP_HEADERS).map((h) => h.toLowerCase());
+const trustedProxies = csv(process.env.TRUSTED_PROXIES);
 const valkey = getValkey();
 
 const secondaryStorage: BetterAuthOptions["secondaryStorage"] = valkey
@@ -103,10 +112,42 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24,
     // Sessions live in PostgreSQL even when Valkey is used as a cache (data-sovereignty invariant).
     storeSessionInDatabase: true,
-    cookieCache: { enabled: true, maxAge: 60 * 5 },
+    // Short, so a role change made on the admin People page applies within a minute.
+    cookieCache: { enabled: true, maxAge: 60 },
   },
 
-  rateLimit: { enabled: true, window: 60, max: 60 },
+  advanced: {
+    ipAddress: {
+      ...(clientIpHeaders.length > 0 && { ipAddressHeaders: clientIpHeaders }),
+      ...(trustedProxies.length > 0 && { trustedProxies }),
+    },
+  },
+
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 100,
+    // Better Auth's built-in limits are 3 code emails a minute and 3 sign-ins per 10 s per IP.
+    // A whole hostel or campus shares one public IP, so that would make students queue behind
+    // each other. Codes stay safe: each one dies after 5 wrong tries, and code emails are
+    // also limited per address (see hooks below).
+    customRules: {
+      "/email-otp/send-verification-otp": { window: 60, max: 15 },
+      "/sign-in/*": { window: 60, max: 30 },
+    },
+  },
+
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/email-otp/send-verification-otp") return;
+      const email = typeof ctx.body?.email === "string" ? ctx.body.email : "";
+      if (email && !(await allowOtpSendForEmail(email))) {
+        throw new APIError("TOO_MANY_REQUESTS", {
+          message: "Too many sign-in codes requested for this email. Please wait 15 minutes and try again.",
+        });
+      }
+    }),
+  },
 
   plugins: [
     emailOTP({

@@ -6,8 +6,9 @@ import { Countdown } from "@/components/landing/countdown";
 import { Reveal } from "@/components/landing/reveal";
 import { buttonVariants } from "@/components/ui/button";
 import { formatINR } from "@/lib/billing/pricing";
-import { getPublicTracks } from "@/lib/landing-data";
-import { CONTACT_EMAIL, FAQS, PRIZES, SCHEDULE } from "@/lib/landing-content";
+import { formatEventDates } from "@/lib/event-format";
+import { getPublicEvent, getPublicSchedule, getPublicTracks } from "@/lib/landing-data";
+import { CONTACT_EMAIL, FAQS, PRIZES } from "@/lib/landing-content";
 import { EVENT } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +29,65 @@ function SectionTitle({ eyebrow, title, children }: { eyebrow: string; title: st
       <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-yrc-ink sm:text-4xl">{title}</h2>
       {children && <p className="mt-4 text-muted-foreground">{children}</p>}
     </div>
+  );
+}
+
+type HeroFactsProps = { venue: string; opensAt: Date; startsAt: Date; endsAt: Date };
+
+function HeroFacts({ venue, opensAt, startsAt, endsAt }: HeroFactsProps) {
+  return (
+    <>
+      <p className="hero-rise mt-4 text-sm font-semibold text-white/70 [animation-delay:300ms]">
+        {formatEventDates(startsAt, endsAt)} · {venue}
+      </p>
+      <div className="hero-rise mt-10 [animation-delay:380ms]">
+        <Countdown opensAt={opensAt.toISOString()} startsAt={startsAt.toISOString()} endsAt={endsAt.toISOString()} />
+      </div>
+    </>
+  );
+}
+
+// Shown instantly in the prerendered page; replaced by the dates saved on /admin/setup.
+const BUILT_IN_FACTS: HeroFactsProps = {
+  venue: EVENT.venue,
+  opensAt: new Date(EVENT.registrationOpensAt),
+  startsAt: new Date(EVENT.startsAt),
+  endsAt: new Date(EVENT.endsAt),
+};
+
+async function LiveHeroFacts() {
+  await connection(); // read the database at request time (cached), never during the build
+  const e = await getPublicEvent();
+  if (!e) return <HeroFacts {...BUILT_IN_FACTS} />;
+  return <HeroFacts venue={e.venue} opensAt={e.registrationOpensAt} startsAt={e.startsAt} endsAt={e.endsAt} />;
+}
+
+/** "10 Dec 2026" for midnight milestones, otherwise "29 Jan · 9:00 am" (IST). */
+function whenLabel(d: Date) {
+  const tz = "Asia/Kolkata";
+  const time = d.toLocaleTimeString("en-IN", { timeZone: tz, hour: "numeric", minute: "2-digit" });
+  const midnight = d.toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }) === "00:00";
+  return midnight
+    ? d.toLocaleDateString("en-GB", { timeZone: tz, day: "numeric", month: "short", year: "numeric" })
+    : `${d.toLocaleDateString("en-GB", { timeZone: tz, day: "numeric", month: "short" })} · ${time}`;
+}
+
+async function Schedule() {
+  await connection();
+  const items = await getPublicSchedule();
+  return (
+    <ol className="relative grid gap-8 border-l-2 border-yrc-gold/60 pl-8" data-testid="schedule">
+      {items.map((s, i) => (
+        <li key={`${s.title}-${i}`} className="relative">
+          <Reveal delay={i * 60}>
+            <span className="absolute -left-[41px] top-1 size-4 rounded-full border-4 border-background bg-yrc-crimson shadow" />
+            <p className="text-xs font-black uppercase tracking-widest text-yrc-crimson">{whenLabel(s.at)}</p>
+            <h3 className="mt-1 text-lg font-bold">{s.title}</h3>
+            <p className="text-sm text-muted-foreground">{s.detail}</p>
+          </Reveal>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -93,12 +153,9 @@ export default function Home() {
             <p className="hero-rise mx-auto mt-5 max-w-2xl text-lg text-white/80 [animation-delay:220ms]">
               24 hours of building for health, humanity and community — hosted by the Youth Red Cross, Easwari Engineering College.
             </p>
-            <p className="hero-rise mt-4 text-sm font-semibold text-white/70 [animation-delay:300ms]">
-              29–30 January 2027 · {EVENT.venue}
-            </p>
-            <div className="hero-rise mt-10 [animation-delay:380ms]">
-              <Countdown opensAt={EVENT.registrationOpensAt} startsAt={EVENT.startsAt} endsAt={EVENT.endsAt} />
-            </div>
+            <Suspense fallback={<HeroFacts {...BUILT_IN_FACTS} />}>
+              <LiveHeroFacts />
+            </Suspense>
             <div className="hero-rise mt-10 flex flex-col items-center justify-center gap-3 [animation-delay:460ms] sm:flex-row">
               <Link
                 href={REGISTER_HREF}
@@ -158,21 +215,9 @@ export default function Home() {
           <Reveal>
             <SectionTitle eyebrow="Schedule" title="From sign-up to showtime" />
           </Reveal>
-          <ol className="relative grid gap-8 border-l-2 border-yrc-gold/60 pl-8">
-            {SCHEDULE.map((s, i) => (
-              <li key={s.title} className="relative">
-                <Reveal delay={i * 60}>
-                  <span className="absolute -left-[41px] top-1 size-4 rounded-full border-4 border-background bg-yrc-crimson shadow" />
-                  <p className="text-xs font-black uppercase tracking-widest text-yrc-crimson">{s.when}</p>
-                  <h3 className="mt-1 text-lg font-bold">
-                    {s.title}
-                    {s.placeholder && <Tbc />}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">{s.detail}</p>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
+          <Suspense fallback={<div className="h-96 animate-pulse rounded-3xl bg-muted" />}>
+            <Schedule />
+          </Suspense>
         </section>
 
         {/* ── Prizes ── */}

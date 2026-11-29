@@ -17,6 +17,8 @@ const TITLES: Record<string, string> = {
   "/dashboard/problems": "Problem statements",
   "/dashboard/abstract": "Idea abstract",
   "/dashboard/pass": "My pass",
+  "/admin/setup": "Event setup",
+  "/admin/people": "People & roles",
 };
 
 export function ShellTitle({ fallback }: { fallback: string }) {
@@ -24,16 +26,23 @@ export function ShellTitle({ fallback }: { fallback: string }) {
   return <h1 className="text-2xl font-extrabold tracking-tight text-yrc-maroon sm:text-3xl">{TITLES[pathname] ?? fallback}</h1>;
 }
 
-/** "My team" also covers the team form and checkout, which you reach from it. */
-function isActive(href: string, pathname: string) {
-  if (href === "/dashboard") {
-    return pathname === "/dashboard" || pathname.startsWith("/dashboard/team") || pathname === "/dashboard/checkout";
-  }
-  return pathname === href || pathname.startsWith(`${href}/`);
+/**
+ * The current tab is the longest link that prefixes the URL, so /admin/people highlights
+ * "People" (not "Admin"), and pages without their own tab, like the team form and checkout,
+ * highlight their parent ("My team").
+ */
+function activeHref(hrefs: string[], pathname: string) {
+  return hrefs
+    .filter((h) => pathname === h || pathname.startsWith(`${h}/`))
+    .sort((a, b) => b.length - a.length)[0];
 }
 
 export function ShellNav({ links }: { links: { href: string; label: string }[] }) {
   const pathname = usePathname();
+  const current = activeHref(
+    links.map((l) => l.href),
+    pathname,
+  );
   const activeRef = useRef<HTMLAnchorElement>(null);
   // On phones the row scrolls sideways; keep the current section's tab in view.
   useEffect(() => {
@@ -44,7 +53,7 @@ export function ShellNav({ links }: { links: { href: string; label: string }[] }
       {/* One line on every screen; on phones the row scrolls sideways instead of wrapping. */}
       <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 [scrollbar-width:none] sm:px-4">
         {links.map((l) => {
-          const active = isActive(l.href, pathname);
+          const active = l.href === current;
           return (
             <Link
               key={l.href}

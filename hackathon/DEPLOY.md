@@ -23,6 +23,8 @@ Required before registration opens: `SMTP_*` (sign-in codes are emailed; product
 
 Optional: `GOOGLE_CLIENT_*`, `GITHUB_CLIENT_*` (their buttons appear once set).
 
+**Client IP (sign-in rate limits).** Limits are per visitor IP. Behind Coolify's own proxy the default works. If the domain is proxied through **Cloudflare**, set `CLIENT_IP_HEADERS=cf-connecting-ip`; behind any other chain of proxies, list them in `TRUSTED_PROXIES` (IPs or CIDR ranges). If the IP can't be worked out, Better Auth logs a warning and puts **everyone in one shared limit** (only 15 code emails a minute site-wide), so check the logs for that warning after deploying.
+
 `NEXT_PUBLIC_*` values are baked in at build time, so **redeploy after changing them**.
 
 ## 3. First deploy

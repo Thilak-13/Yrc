@@ -15,6 +15,8 @@ const NAV: { href: string; label: string; roles: UserRole[] }[] = [
   { href: "/judge", label: "Judging", roles: ["JUDGE", "MENTOR", "ADMIN"] },
   { href: "/scanner", label: "Scanner", roles: ["VOLUNTEER", "ADMIN"] },
   { href: "/admin", label: "Admin", roles: ["ADMIN"] },
+  { href: "/admin/setup", label: "Event setup", roles: ["ADMIN"] },
+  { href: "/admin/people", label: "People", roles: ["ADMIN"] },
 ];
 
 export function AppShell({ session, title, children }: { session: Session; title: string; children: React.ReactNode }) {

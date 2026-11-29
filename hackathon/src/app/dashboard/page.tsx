@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { JoinForm } from "@/components/team/join-form";
 import { formatINR } from "@/lib/billing/pricing";
+import { formatISTDate } from "@/lib/event-format";
 import { getEventSettings, registrationState } from "@/lib/event-settings";
 import { getUserAndTeam } from "@/lib/session-user";
 import { cn } from "@/lib/utils";
@@ -39,7 +40,7 @@ async function DashboardContent(props: PageProps<"/dashboard">) {
         {regState !== "OPEN" ? (
           <Card>
             <CardHeader>
-              <CardTitle>{regState === "CLOSED" ? "Registration has closed" : "Registration opens 10 December 2026"}</CardTitle>
+              <CardTitle>{regState === "CLOSED" ? "Registration has closed" : `Registration opens ${formatISTDate(settings.registrationOpensAt)}`}</CardTitle>
               <CardDescription>
                 {regState === "CLOSED"
                   ? "Thanks for your interest in YRC Hackathon 2027."

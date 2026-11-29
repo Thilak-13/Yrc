@@ -1,7 +1,8 @@
 export const EVENT = {
   name: "YRC Hackathon 2027",
   host: "Youth Red Cross, Easwari Engineering College",
-  // IST (+05:30) timestamps; seeded into the database in Phase 2 and editable from /admin.
+  // Built-in defaults (IST). The live values are edited on /admin/setup; these only fill the
+  // first paint of the landing page before the saved dates stream in.
   registrationOpensAt: "2026-12-10T00:00:00+05:30",
   startsAt: "2027-01-29T09:00:00+05:30",
   endsAt: "2027-01-30T09:00:00+05:30",
