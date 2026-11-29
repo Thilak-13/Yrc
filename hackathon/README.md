@@ -15,11 +15,14 @@ pnpm install
 pnpm db:migrate                # apply migrations in ./drizzle
 pnpm db:seed                   # placeholder tracks, add-ons, problems, rounds (safe to re-run)
 pnpm dev                       # http://localhost:3000
+pnpm worker                    # second terminal: Razorpay events, receipt emails, stale-checkout sweep
 ```
 
 Without SMTP credentials, development prints sign-in codes to the server console (`[dev-mailer] … OTP for …`). Production refuses to start an OTP send without SMTP.
 
 Emails listed in `ADMIN_EMAILS` become `ADMIN` the first time they sign in.
+
+Without Razorpay keys, development uses a **payment simulator** (clearly labelled on the checkout page) so the whole registration flow can be tested. Production never simulates: without keys, checkout shows "Payments open soon". Set `ALLOW_EARLY_REGISTRATION=true` to test registration before 10 Dec.
 
 ## Credentials you can add later
 
@@ -41,3 +44,7 @@ Everything below is optional during development. Add it to `.env.local` (or the 
 | `pnpm test:int` | Unit + database integration tests (needs a disposable `TEST_DATABASE_URL`; defaults to local `hackathon_test`) |
 | `pnpm db:generate` / `pnpm db:migrate` / `pnpm db:studio` | Drizzle migrations and browser |
 | `pnpm db:seed` | Idempotent seed of placeholder event data (`src/db/seed-data.ts`) |
+
+## Deployment
+
+See [`DEPLOY.md`](./DEPLOY.md) (Coolify v4 + `docker-compose.yml`).

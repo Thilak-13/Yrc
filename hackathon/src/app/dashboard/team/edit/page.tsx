@@ -1,0 +1,39 @@
+import { redirect } from "next/navigation";
+import { TeamForm } from "@/components/team/team-form";
+import type { PersonFields } from "@/components/team/fields";
+import { getUserAndTeam } from "@/lib/session-user";
+import { getActiveTracks } from "@/lib/teams/queries";
+
+export default async function EditTeamPage() {
+  const { user, team } = await getUserAndTeam();
+  if (!team || team.leaderId !== user.id || team.paymentStatus !== "UNPAID") redirect("/dashboard");
+  const tracks = await getActiveTracks();
+
+  const toFields = (m: (typeof team.members)[number]): PersonFields => ({
+    fullName: m.fullName,
+    email: m.email,
+    phone: m.phone ?? "",
+    institution: m.institution ?? "",
+    dietaryPref: m.dietaryPref ?? "VEG",
+    tshirtSize: (m.tshirtSize as PersonFields["tshirtSize"]) ?? "M",
+    githubUsername: m.githubUsername ?? "",
+  });
+  const leader = team.members.find((m) => m.isLeader)!;
+
+  return (
+    <div className="grid max-w-3xl gap-2">
+      <h2 className="text-lg font-bold">Edit your team</h2>
+      <TeamForm
+        mode="edit"
+        tracks={tracks}
+        leaderEmail={user.email}
+        initial={{
+          name: team.name,
+          trackId: team.trackId,
+          leader: toFields(leader),
+          members: team.members.filter((m) => !m.isLeader).map((m) => ({ ...toFields(m), id: m.id })),
+        }}
+      />
+    </div>
+  );
+}

@@ -29,7 +29,7 @@ export async function seed(db: Database) {
 
     for (const a of ADDONS) {
       const { stockRemaining, ...rest } = a;
-      const values = { ...rest, trackId: null, maxQuantity: 1 };
+      const values = { ...rest, trackId: null, maxQuantity: "maxQuantity" in a ? a.maxQuantity : 1 };
       await tx
         .insert(schema.addons)
         .values({ ...values, stockRemaining })

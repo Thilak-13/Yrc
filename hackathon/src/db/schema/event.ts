@@ -6,6 +6,7 @@ import {
   integer,
   jsonb,
   pgEnum,
+  pgSequence,
   pgTable,
   text,
   timestamp,
@@ -58,6 +59,13 @@ const timestamps = {
     .$onUpdate(() => new Date()),
 };
 const tz = (name: string) => timestamp(name, { withTimezone: true });
+
+/* ─────────────────────── Sequences ─────────────────────── */
+
+/** Drives public team codes: YRC27-001, YRC27-002, … */
+export const teamCodeSeq = pgSequence("team_code_seq", { startWith: 1 });
+/** Drives gap-free-ish invoice numbers: YRC27-INV-00001, … */
+export const invoiceNumberSeq = pgSequence("invoice_number_seq", { startWith: 1 });
 
 /* ─────────────────────── Event settings ─────────────────────── */
 

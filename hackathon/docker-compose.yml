@@ -1,0 +1,103 @@
+# YRC Hackathon 2027 — single-VPS stack for Coolify v4 (or plain `docker compose`).
+# Put real values in Coolify's environment settings (or a .env next to this file). Never commit them.
+name: yrc-hackathon
+
+x-app-env: &app-env
+  NODE_ENV: production
+  NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?set NEXT_PUBLIC_APP_URL}
+  BETTER_AUTH_URL: ${NEXT_PUBLIC_APP_URL}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}
+  ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+  NEXT_PUBLIC_YRC_SITE_URL: ${NEXT_PUBLIC_YRC_SITE_URL:-https://www.yrceec.org.in}
+  DATABASE_URL: postgresql://hackuser:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/hackathon
+  VALKEY_URL: redis://valkey:6379
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+  GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  SMTP_FROM: ${SMTP_FROM:-YRC Hackathon 2027 <no-reply@yrceec.org.in>}
+  NEXT_PUBLIC_RAZORPAY_KEY_ID: ${NEXT_PUBLIC_RAZORPAY_KEY_ID:-}
+  RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+  RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+  QR_SIGNING_SECRET: ${QR_SIGNING_SECRET:?set QR_SIGNING_SECRET}
+  ALLOW_EARLY_REGISTRATION: ${ALLOW_EARLY_REGISTRATION:-false}
+
+x-build: &build
+  context: .
+  args:
+    NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+    NEXT_PUBLIC_YRC_SITE_URL: ${NEXT_PUBLIC_YRC_SITE_URL:-https://www.yrceec.org.in}
+    NEXT_PUBLIC_RAZORPAY_KEY_ID: ${NEXT_PUBLIC_RAZORPAY_KEY_ID:-}
+
+services:
+  web:
+    build: { <<: *build, target: web }
+    environment: *app-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+    ports: ["3000:3000"] # Coolify's proxy terminates HTTPS in front of this
+    restart: unless-stopped
+
+  worker:
+    build: { <<: *build, target: worker }
+    environment: *app-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+    restart: unless-stopped
+
+  # One-shot: applies database migrations, then exits. Runs before web/worker on every deploy.
+  migrate:
+    build: { <<: *build, target: worker }
+    environment: *app-env
+    command: ["node", "dist/migrate.js"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  postgres:
+    image: postgres:19.0-alpine
+    environment:
+      POSTGRES_DB: hackathon
+      POSTGRES_USER: hackuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hackuser -d hackathon"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  valkey:
+    image: valkey/valkey:9.2.1-alpine
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: [valkeydata:/data]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Object storage for Phase 5 uploads (decks, videos, code ZIPs, certificates).
+  # Not started by default: `docker compose --profile storage up -d`
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    profiles: ["storage"]
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:-}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:-}
+    volumes: [rustfsdata:/data]
+    ports: ["9000:9000"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  valkeydata:
+  rustfsdata:

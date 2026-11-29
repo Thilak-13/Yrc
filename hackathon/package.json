@@ -13,7 +13,9 @@
     "db:migrate": "node --env-file=.env.local ./node_modules/drizzle-kit/bin.cjs migrate",
     "db:studio": "node --env-file=.env.local ./node_modules/drizzle-kit/bin.cjs studio",
     "db:seed": "tsx --env-file=.env.local src/db/seed-cli.ts",
-    "test:int": "TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgresql://hackuser:devpass@localhost:5432/hackathon_test} vitest run"
+    "test:int": "TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgresql://hackuser:devpass@localhost:5432/hackathon_test} vitest run",
+    "worker": "tsx --env-file=.env.local --tsconfig tsconfig.json src/worker/index.ts",
+    "build:worker": "esbuild src/worker/index.ts src/db/migrate-cli.ts src/db/seed-cli.ts --bundle --platform=node --target=node22 --format=cjs --packages=external --outdir=dist --entry-names=[name] && mv dist/index.js dist/worker.js && mv dist/migrate-cli.js dist/migrate.js && mv dist/seed-cli.js dist/seed.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",
@@ -31,6 +33,7 @@
     "next": "16.4.6",
     "next-themes": "^0.4.6",
     "nodemailer": "^10.6.1",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
     "razorpay": "^2.9.8",
     "react": "19.3.1",
@@ -48,6 +51,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "drizzle-kit": "0.31.11",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.5",

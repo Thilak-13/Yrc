@@ -1,0 +1,45 @@
+# Deploying YRC Hackathon 2027
+
+One VPS in an Indian region (Mumbai, Bengaluru or Chennai), running **Coolify v4**, deploys `hackathon/docker-compose.yml`:
+
+| Service | What it is |
+|---|---|
+| `web` | Next.js app on port 3000 (Coolify adds HTTPS) |
+| `worker` | BullMQ worker: Razorpay events, receipt emails, abandoned-checkout sweep |
+| `migrate` | Runs database migrations, then exits, before `web`/`worker` start |
+| `postgres` | PostgreSQL 19 |
+| `valkey` | Valkey 9.2 (rate limits, session cache, job queue) |
+| `rustfs` | S3-compatible storage for Phase 5 uploads (opt-in `storage` profile) |
+
+## 1. Server and DNS
+1. Create the VPS and install Coolify v4. **Do not expose Coolify's dashboard port publicly**: firewall it and reach it over SSH tunnel or Tailscale.
+2. Point the subdomain (e.g. `hackathon.yrceec.org.in`) at the VPS.
+3. On the YRC website, set `HACKATHON_URL` at the top of the hackathon block in `app.js` if the address differs.
+
+## 2. Environment (Coolify → your app → Environment Variables)
+Required: `NEXT_PUBLIC_APP_URL` (e.g. `https://hackathon.yrceec.org.in`), `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `POSTGRES_PASSWORD`, `QR_SIGNING_SECRET` (`openssl rand -hex 32`), `ADMIN_EMAILS`.
+
+Required before registration opens: `SMTP_*` (sign-in codes are emailed; production refuses to run without SMTP), and Razorpay: `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
+
+Optional: `GOOGLE_CLIENT_*`, `GITHUB_CLIENT_*` (their buttons appear once set).
+
+`NEXT_PUBLIC_*` values are baked in at build time, so **redeploy after changing them**.
+
+## 3. First deploy
+Deploy the compose stack, then load the placeholder event data once:
+```bash
+docker compose exec worker node dist/seed.js
+```
+Sign in with an `ADMIN_EMAILS` address to get the admin role.
+
+## 4. Razorpay
+1. Dashboard → Account & Settings → API Keys. Start with **Test Mode** keys and switch to Live after KYC.
+2. Dashboard → Webhooks → add `https://<your-domain>/api/webhooks/razorpay`, with a secret (= `RAZORPAY_WEBHOOK_SECRET`), and events `payment.captured`, `order.paid`, `payment.failed`.
+3. Make a test payment and confirm the team shows **Paid** and the receipt downloads.
+
+## 5. OAuth callback URLs
+- Google: `https://<your-domain>/api/auth/callback/google`
+- GitHub: `https://<your-domain>/api/auth/callback/github`
+
+## Backups
+Back up the `pgdata` volume daily (Coolify has scheduled PostgreSQL backups). Orders and receipts live only in this database.

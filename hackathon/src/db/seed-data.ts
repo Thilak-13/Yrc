@@ -50,7 +50,7 @@ export const ADDONS = [
   { slug: "breakfast-day2", name: "Breakfast (30 Jan)", category: "FOOD", scope: "PER_MEMBER", pricePaise: 8_000, entitlementType: "BREAKFAST", stockRemaining: null },
   { slug: "rest-area", name: "Overnight rest area", category: "BOARDING", scope: "PER_MEMBER", pricePaise: 20_000, entitlementType: "BOARDING", stockRemaining: 100 },
   { slug: "event-tshirt", name: "Event T-shirt", category: "MERCH", scope: "PER_MEMBER", pricePaise: 39_900, entitlementType: "MERCH", stockRemaining: 200 },
-  { slug: "hardware-kit", name: "Hardware starter kit (per team)", category: "HARDWARE", scope: "PER_TEAM", pricePaise: 50_000, entitlementType: null, stockRemaining: 20 },
+  { slug: "hardware-kit", name: "Hardware starter kit (per team)", category: "HARDWARE", scope: "PER_TEAM", pricePaise: 50_000, entitlementType: null, stockRemaining: 20, maxQuantity: 2 },
 ] as const;
 
 export const PROBLEM_STATEMENTS = [

@@ -53,3 +53,13 @@ export async function sendOtpEmail({ email, otp, type }: { email: string; otp: s
       </div>`,
   });
 }
+
+/** Generic transactional email. Without SMTP, development logs the subject instead of sending. */
+export async function sendMail(msg: { to: string; subject: string; text: string; html: string }) {
+  if (!isSmtpConfigured()) {
+    if (process.env.NODE_ENV === "production") throw new Error("SMTP is not configured; cannot send email.");
+    console.info(`[dev-mailer] email to ${msg.to}: ${msg.subject}`);
+    return;
+  }
+  await getTransporter().sendMail({ from: process.env.SMTP_FROM, ...msg });
+}

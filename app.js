@@ -8,7 +8,51 @@ document.addEventListener('DOMContentLoaded', () => {
   initEventsTenureToggle();
   initCabinetToggle();
   initHeroCarousel();
+  initHackathonLinks();
+  initHackathonCountdown();
 });
+
+/* ==========================================================================
+   YRC Hackathon 2027 (flagship event) — link target and countdown
+   ========================================================================== */
+// The hackathon platform's address. Change it here and every link on the site follows.
+const HACKATHON_URL = "https://hackathon.yrceec.org.in";
+const HACKATHON_DATES = {
+  registrationOpens: Date.parse("2026-12-10T00:00:00+05:30"),
+  starts: Date.parse("2027-01-29T09:00:00+05:30"),
+  ends: Date.parse("2027-01-30T09:00:00+05:30"),
+};
+
+function initHackathonLinks() {
+  document.querySelectorAll("[data-hackathon-link]").forEach((a) => {
+    a.href = HACKATHON_URL + (a.dataset.hackathonPath || "");
+  });
+}
+
+function initHackathonCountdown() {
+  const label = document.getElementById("hackathon-countdown-label");
+  if (!label) return;
+  const el = { d: "hc-days", h: "hc-hours", m: "hc-mins", s: "hc-secs" };
+  const set = (id, v) => { const n = document.getElementById(id); if (n) n.textContent = String(v).padStart(2, "0"); };
+  function tick() {
+    const now = Date.now();
+    let target, text;
+    if (now < HACKATHON_DATES.registrationOpens) { target = HACKATHON_DATES.registrationOpens; text = "Registration opens in"; }
+    else if (now < HACKATHON_DATES.starts) { target = HACKATHON_DATES.starts; text = "Hacking starts in"; }
+    else if (now < HACKATHON_DATES.ends) { target = HACKATHON_DATES.ends; text = "Live now · ends in"; }
+    else { label.textContent = "That's a wrap — thank you for building with us!"; [el.d, el.h, el.m, el.s].forEach((id) => set(id, 0)); return false; }
+    label.textContent = text;
+    const secs = Math.max(0, Math.floor((target - now) / 1000));
+    set(el.d, Math.floor(secs / 86400));
+    set(el.h, Math.floor((secs % 86400) / 3600));
+    set(el.m, Math.floor((secs % 3600) / 60));
+    set(el.s, secs % 60);
+    return true;
+  }
+  if (tick()) {
+    const timer = setInterval(() => { if (!tick()) clearInterval(timer); }, 1000);
+  }
+}
 
 /* ==========================================================================
    1. Scroll Reveal Animations
