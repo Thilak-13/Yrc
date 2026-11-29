@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
@@ -11,7 +13,7 @@ import { AbstractEditor } from "./abstract-editor";
 const IST = (d: Date) =>
   d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "long", timeStyle: "short" }) + " IST";
 
-export default async function AbstractPage() {
+async function AbstractContent() {
   const { user, team } = await getUserAndTeam();
   if (!team) redirect("/dashboard");
   const state = await getAbstractState(team.id);
@@ -21,7 +23,7 @@ export default async function AbstractPage() {
   const header = (
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-lg font-bold">
-        Idea abstract · {team.name} <span className="font-mono text-sm text-muted-foreground">{team.teamCode}</span>
+        {team.name} <span className="font-mono text-sm text-muted-foreground">{team.teamCode}</span>
       </h2>
       <Link href="/dashboard" className="text-sm font-semibold text-muted-foreground hover:text-foreground">
         ← Back to dashboard
@@ -126,5 +128,15 @@ export default async function AbstractPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+// Reads the session at request time, so the page streams in behind its own boundary: every
+// way of reaching it (menu, buttons, filters) shows the placeholder at once (Cache Components).
+export default function AbstractPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AbstractContent />
+    </Suspense>
   );
 }

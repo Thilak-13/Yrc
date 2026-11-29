@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +12,7 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 
 const IST = (d: Date) => d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) + " IST";
 
-export default async function ProblemsPage(props: PageProps<"/dashboard/problems">) {
+async function ProblemsContent(props: PageProps<"/dashboard/problems">) {
   const sp = await props.searchParams;
   const { user, team } = await getUserAndTeam();
 
@@ -67,7 +69,7 @@ export default async function ProblemsPage(props: PageProps<"/dashboard/problems
     <div className="grid gap-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold">Problem statements · {team.track.name}</h2>
+          <h2 className="text-lg font-bold">{team.track.name} track</h2>
           {roundOne && !deadlinePassed && (
             <p className="text-sm text-muted-foreground">Choose by {IST(roundOne.closesAt)}. Slots are first come, first served.</p>
           )}
@@ -91,5 +93,15 @@ export default async function ProblemsPage(props: PageProps<"/dashboard/problems
       <ProblemFilters options={options} />
       <ProblemList problems={problems} chosenId={team.problemStatementId} canChoose={canChoose} />
     </div>
+  );
+}
+
+// Reads the session at request time, so the page streams in behind its own boundary: every
+// way of reaching it (menu, buttons, filters) shows the placeholder at once (Cache Components).
+export default function ProblemsPage(props: PageProps<"/dashboard/problems">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ProblemsContent {...props} />
+    </Suspense>
   );
 }

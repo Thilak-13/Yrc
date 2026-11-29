@@ -1,10 +1,12 @@
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { redirect } from "next/navigation";
 import { TeamForm } from "@/components/team/team-form";
 import type { PersonFields } from "@/components/team/fields";
 import { getUserAndTeam } from "@/lib/session-user";
 import { getActiveTracks } from "@/lib/teams/queries";
 
-export default async function EditTeamPage() {
+async function EditTeamContent() {
   const { user, team } = await getUserAndTeam();
   if (!team || team.leaderId !== user.id || team.paymentStatus !== "UNPAID") redirect("/dashboard");
   const tracks = await getActiveTracks();
@@ -22,7 +24,6 @@ export default async function EditTeamPage() {
 
   return (
     <div className="grid max-w-3xl gap-2">
-      <h2 className="text-lg font-bold">Edit your team</h2>
       <TeamForm
         mode="edit"
         tracks={tracks}
@@ -35,5 +36,15 @@ export default async function EditTeamPage() {
         }}
       />
     </div>
+  );
+}
+
+// Reads the session at request time, so the page streams in behind its own boundary: every
+// way of reaching it (menu, buttons, filters) shows the placeholder at once (Cache Components).
+export default function EditTeamPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <EditTeamContent />
+    </Suspense>
   );
 }

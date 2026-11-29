@@ -50,6 +50,7 @@ export function LoginForm({ providers, nextPath }: Props) {
       setOtp("");
       return toast.error(error.message ?? "That code didn't work.");
     }
+    toast.dismiss();
     router.replace(nextPath);
     router.refresh();
   }

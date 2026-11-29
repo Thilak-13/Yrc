@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { AdminSkeleton } from "@/components/page-skeleton";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -75,7 +77,7 @@ const th = "px-3 py-2 text-left text-xs font-bold uppercase tracking-wider text-
 const td = "px-3 py-2 align-middle";
 const num = "px-3 py-2 text-right tabular-nums";
 
-export default async function AdminPage(props: PageProps<"/admin">) {
+async function AdminContent(props: PageProps<"/admin">) {
   await requireRole(ADMIN_ROLES); // defence in depth; the layout also gates this route
   const sp = await props.searchParams;
   const filters: TeamListFilters = {
@@ -438,5 +440,15 @@ export default async function AdminPage(props: PageProps<"/admin">) {
         )}
       </Section>
     </div>
+  );
+}
+
+// Reads the session at request time, so the page streams in behind its own boundary: every
+// way of reaching it (menu, buttons, filters) shows the placeholder at once (Cache Components).
+export default function AdminPage(props: PageProps<"/admin">) {
+  return (
+    <Suspense fallback={<AdminSkeleton />}>
+      <AdminContent {...props} />
+    </Suspense>
   );
 }

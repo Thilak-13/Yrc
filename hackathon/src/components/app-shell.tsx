@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ShellNav, ShellTitle } from "@/components/shell-nav";
 import { SiteHeader } from "@/components/site-header";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Badge } from "@/components/ui/badge";
@@ -24,24 +24,17 @@ export function AppShell({ session, title, children }: { session: Session; title
     <div className="flex min-h-dvh flex-col">
       <SiteHeader>
         <span className="hidden text-sm font-medium sm:inline">{session.user.name || session.user.email}</span>
-        <Badge variant="secondary" data-testid="role-badge">
-          {ROLE_LABELS[role]}
-        </Badge>
+        {/* Hidden on phones so the event name in the header isn't cut off. */}
+        <span className="hidden sm:inline-flex">
+          <Badge variant="secondary" data-testid="role-badge">
+            {ROLE_LABELS[role]}
+          </Badge>
+        </span>
         <SignOutButton />
       </SiteHeader>
-      {links.length > 1 && (
-        <nav className="border-b border-border/70 bg-card">
-          <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6">
-            {links.map((l) => (
-              <Link key={l.href} href={l.href} className="px-3 py-3 text-sm font-semibold text-muted-foreground hover:text-yrc-maroon">
-                {l.label}
-              </Link>
-            ))}
-          </div>
-        </nav>
-      )}
+      {links.length > 1 && <ShellNav links={links.map(({ href, label }) => ({ href, label }))} />}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
-        <h1 className="text-2xl font-extrabold tracking-tight text-yrc-maroon sm:text-3xl">{title}</h1>
+        <ShellTitle fallback={title} />
         <div className="mt-6">{children}</div>
       </main>
     </div>

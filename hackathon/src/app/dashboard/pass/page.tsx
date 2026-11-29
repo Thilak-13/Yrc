@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +29,7 @@ const DIET = {
 
 const ist = (d: Date) => d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) + " IST";
 
-export default async function PassPage() {
+async function PassContent() {
   // Claims any seat reserved for this user's email before looking up the pass.
   const { user } = await getUserAndTeam();
   const pass = await getPassForUser(user.id);
@@ -149,5 +151,16 @@ export default async function PassPage() {
         </ul>
       </div>
     </div>
+  );
+}
+
+
+// The pass reads the session, so it streams in behind its own boundary: opening "My pass"
+// shows the placeholder at once instead of waiting on the server (Next.js Cache Components).
+export default function PassPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <PassContent />
+    </Suspense>
   );
 }

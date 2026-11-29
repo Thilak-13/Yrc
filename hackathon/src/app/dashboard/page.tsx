@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -17,7 +19,7 @@ const PAYMENT_BADGE = {
   PAID: { label: "Paid · registration confirmed", className: "bg-emerald-100 text-emerald-900" },
 } as const;
 
-export default async function DashboardPage(props: PageProps<"/dashboard">) {
+async function DashboardContent(props: PageProps<"/dashboard">) {
   const { error, paid } = await props.searchParams;
   const { user, team } = await getUserAndTeam();
   const settings = await getEventSettings();
@@ -184,5 +186,15 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
         </Card>
       )}
     </div>
+  );
+}
+
+// Reads the session at request time, so the page streams in behind its own boundary: every
+// way of reaching it (menu, buttons, filters) shows the placeholder at once (Cache Components).
+export default function DashboardPage(props: PageProps<"/dashboard">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <DashboardContent {...props} />
+    </Suspense>
   );
 }
