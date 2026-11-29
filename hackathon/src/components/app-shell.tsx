@@ -5,8 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import type { Session } from "@/lib/auth";
 import { ROLE_LABELS, normaliseRole, type UserRole } from "@/lib/roles";
 
+const EVERYONE: UserRole[] = ["PARTICIPANT", "MENTOR", "JUDGE", "VOLUNTEER", "ADMIN"];
+
 const NAV: { href: string; label: string; roles: UserRole[] }[] = [
-  { href: "/dashboard", label: "Dashboard", roles: ["PARTICIPANT", "MENTOR", "JUDGE", "VOLUNTEER", "ADMIN"] },
+  { href: "/dashboard", label: "My team", roles: EVERYONE },
+  { href: "/dashboard/problems", label: "Problem statements", roles: EVERYONE },
+  { href: "/dashboard/abstract", label: "Idea abstract", roles: EVERYONE },
+  { href: "/dashboard/pass", label: "My pass", roles: EVERYONE },
   { href: "/judge", label: "Judging", roles: ["JUDGE", "MENTOR", "ADMIN"] },
   { href: "/scanner", label: "Scanner", roles: ["VOLUNTEER", "ADMIN"] },
   { href: "/admin", label: "Admin", roles: ["ADMIN"] },

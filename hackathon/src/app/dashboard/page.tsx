@@ -143,6 +143,11 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             {!isLeader && team.paymentStatus === "UNPAID" && (
               <p className="text-sm text-muted-foreground">Your team lead completes payment for the whole team.</p>
             )}
+            {team.paymentStatus === "PAID" && (
+              <Link href="/dashboard/pass" className={cn(buttonVariants({ size: "lg" }), "h-11 px-6 font-bold")} data-testid="pass-link">
+                Open my QR pass
+              </Link>
+            )}
             {paidOrder && (
               <a href={`/api/invoices/${paidOrder.id}`} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11")} data-testid="receipt-link">
                 Download receipt ({formatINR(paidOrder.totalPaise)})
@@ -151,6 +156,33 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
           </div>
         </CardContent>
       </Card>
+
+      {team.paymentStatus === "PAID" && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Next steps before 29 January</CardTitle>
+            <CardDescription>Complete these before Round 1 closes.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ol className="grid gap-3 sm:grid-cols-3">
+              {[
+                { href: "/dashboard/problems", title: "1. Choose a problem statement", done: !!team.problemStatementId, doneText: "Chosen" },
+                { href: "/dashboard/abstract", title: "2. Submit your idea abstract", done: !!team.abstractLockedAt, doneText: "Submitted" },
+                { href: "/dashboard/pass", title: "3. Save your QR pass", done: false, doneText: "" },
+              ].map((s) => (
+                <li key={s.href}>
+                  <Link href={s.href} className="block h-full rounded-xl border p-4 text-sm transition hover:border-yrc-maroon hover:bg-accent" data-testid="next-step">
+                    <span className="font-bold">{s.title}</span>
+                    <span className={cn("mt-1 block text-xs font-semibold", s.done ? "text-emerald-700" : "text-muted-foreground")}>
+                      {s.done ? `✓ ${s.doneText}` : "Open →"}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
