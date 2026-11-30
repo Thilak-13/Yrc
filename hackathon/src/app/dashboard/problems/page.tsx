@@ -7,6 +7,9 @@ import { getRoundOne, getTeamProblem, listProblemStatements, problemFilterOption
 import { getUserAndTeam } from "@/lib/session-user";
 import { cn } from "@/lib/utils";
 import { ProblemFilters, ProblemList } from "./problem-catalog";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Problem statements" };
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
 

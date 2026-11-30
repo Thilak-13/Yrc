@@ -5,6 +5,9 @@ import { TeamForm } from "@/components/team/team-form";
 import { getEventSettings, registrationState } from "@/lib/event-settings";
 import { getUserAndTeam } from "@/lib/session-user";
 import { getActiveTracks } from "@/lib/teams/queries";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Register your team" };
 
 async function NewTeamContent() {
   const { user, team } = await getUserAndTeam();

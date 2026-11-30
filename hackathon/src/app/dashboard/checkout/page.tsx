@@ -7,6 +7,9 @@ import { loadPricingContext } from "@/lib/billing/checkout";
 import { paymentsMode } from "@/lib/billing/razorpay";
 import { getUserAndTeam } from "@/lib/session-user";
 import { CheckoutForm } from "./checkout-form";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Checkout" };
 
 async function CheckoutContent() {
   const { user, team } = await getUserAndTeam();

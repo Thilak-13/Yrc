@@ -10,7 +10,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
     console.error(error);
   }, [error]);
   return (
-    <main className="app-backdrop flex min-h-dvh flex-col items-center justify-center px-4 py-20 text-center">
+    <main id="main" tabIndex={-1} className="outline-none app-backdrop flex min-h-dvh flex-col items-center justify-center px-4 py-20 text-center">
       <p className="text-xs font-black uppercase tracking-[0.3em] text-yrc-crimson">Something went wrong</p>
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-yrc-ink">We couldn&apos;t load this page</h1>
       <p className="mt-3 max-w-md text-muted-foreground">

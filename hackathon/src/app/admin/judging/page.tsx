@@ -8,6 +8,9 @@ import { formatISTDateTime, formatISTWindow } from "@/lib/event-format";
 import { stageRank } from "@/lib/judging/rules";
 import { getRoundStandings, listRounds, STAGE_LABEL } from "@/lib/judging/shortlist";
 import { cn } from "@/lib/utils";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Shortlist" };
 
 /** Request-time loader (not a component), so reading the clock here is fine. */
 async function load(roundParam: string | undefined) {

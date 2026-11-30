@@ -22,8 +22,14 @@ export function SiteHeader({
         dark ? "border-white/10 bg-yrc-ink/70 text-white" : "border-black/[0.06] bg-background/80",
       )}
     >
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-yrc-maroon focus:shadow-premium-lg"
+      >
+        Skip to main content
+      </a>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" className="group flex min-w-0 items-center gap-3" aria-label="YRC Hackathon 2027 home">
+        <Link href="/" className="group flex min-w-0 items-center gap-3">
           <span className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-black/10">
             <Image src="/yrc-logo.png" alt="" width={36} height={36} priority />
           </span>

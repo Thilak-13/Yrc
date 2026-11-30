@@ -9,18 +9,19 @@ const EVERYONE: UserRole[] = ["PARTICIPANT", "MENTOR", "JUDGE", "VOLUNTEER", "AD
 
 // Judges, mentors and volunteers don't compete, so the team pages stay out of their menu;
 // organisers keep "My team" to see the participant journey.
-const NAV: { href: string; label: string; roles: UserRole[] }[] = [
-  { href: "/dashboard", label: "My team", roles: ["PARTICIPANT", "ADMIN"] },
-  { href: "/dashboard/problems", label: "Problem statements", roles: EVERYONE },
-  { href: "/dashboard/abstract", label: "Idea abstract", roles: ["PARTICIPANT"] },
-  { href: "/dashboard/submissions", label: "Submissions", roles: ["PARTICIPANT"] },
-  { href: "/dashboard/pass", label: "My pass", roles: ["PARTICIPANT"] },
+// `short` labels are used on phones, so a participant's five tabs fit on one screen.
+const NAV: { href: string; label: string; short?: string; roles: UserRole[] }[] = [
+  { href: "/dashboard", label: "My team", short: "Team", roles: ["PARTICIPANT", "ADMIN"] },
+  { href: "/dashboard/problems", label: "Problem statements", short: "Problems", roles: EVERYONE },
+  { href: "/dashboard/abstract", label: "Idea abstract", short: "Abstract", roles: ["PARTICIPANT"] },
+  { href: "/dashboard/submissions", label: "Submissions", short: "Submit", roles: ["PARTICIPANT"] },
+  { href: "/dashboard/pass", label: "My pass", short: "Pass", roles: ["PARTICIPANT"] },
   { href: "/judge", label: "Judging", roles: ["JUDGE", "MENTOR", "ADMIN"] },
   { href: "/scanner", label: "Scanner", roles: ["VOLUNTEER", "ADMIN"] },
   { href: "/admin", label: "Admin", roles: ["ADMIN"] },
   { href: "/admin/judging", label: "Shortlist", roles: ["ADMIN"] },
   { href: "/admin/results", label: "Results", roles: ["ADMIN"] },
-  { href: "/admin/setup", label: "Event setup", roles: ["ADMIN"] },
+  { href: "/admin/setup", label: "Event setup", short: "Setup", roles: ["ADMIN"] },
   { href: "/admin/people", label: "People", roles: ["ADMIN"] },
 ];
 
@@ -51,8 +52,8 @@ export function AppShell({ session, title, children }: { session: Session; title
         </span>
         <SignOutButton />
       </SiteHeader>
-      {links.length > 1 && <ShellNav links={links.map(({ href, label }) => ({ href, label }))} />}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+      {links.length > 1 && <ShellNav links={links.map(({ href, label, short }) => ({ href, label, short }))} />}
+      <main id="main" tabIndex={-1} className="outline-none mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
         <ShellTitle fallback={title} />
         <div className="mt-6">{children}</div>
       </main>

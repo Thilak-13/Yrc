@@ -137,7 +137,7 @@ export default function WinnersPage() {
   return (
     <div className="app-backdrop flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
+      <main id="main" tabIndex={-1} className="outline-none mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
         <Suspense fallback={<div className="h-96 animate-pulse rounded-3xl bg-muted" />}>
           <Results />
         </Suspense>

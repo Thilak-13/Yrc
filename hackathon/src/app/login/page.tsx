@@ -31,9 +31,9 @@ export default function LoginPage(props: PageProps<"/login">) {
   return (
     <div className="app-backdrop flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:py-16">
+      <main id="main" tabIndex={-1} className="outline-none mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:py-16">
         {/* Brand panel */}
-        <section className="bg-grain relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-yrc-crimson via-yrc-maroon to-yrc-ink p-8 text-white shadow-premium-lg sm:p-10">
+        <section className="bg-grain relative order-2 overflow-hidden rounded-[2rem] bg-gradient-to-br from-yrc-crimson via-yrc-maroon to-yrc-ink p-8 text-white shadow-premium-lg sm:p-10 lg:order-1">
           <div className="pointer-events-none absolute -right-20 -top-20 size-72 rounded-full bg-yrc-gold/20 blur-3xl" />
           <p className="relative text-xs font-black uppercase tracking-[0.3em] text-yrc-gold">YRC EEC flagship event</p>
           <h1 className="relative mt-4 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">
@@ -55,7 +55,7 @@ export default function LoginPage(props: PageProps<"/login">) {
         </section>
 
         {/* Form */}
-        <div className="flex justify-center lg:justify-start">
+        <div className="order-1 flex justify-center lg:order-2 lg:justify-start">
           <Suspense fallback={<div className="h-[30rem] w-full max-w-md animate-pulse rounded-3xl bg-muted" />}>
             <LoginContent searchParams={props.searchParams} />
           </Suspense>

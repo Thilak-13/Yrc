@@ -11,6 +11,7 @@ import { createTeam, updateTeam } from "@/app/dashboard/team/actions";
 import { formatINR, gstOn } from "@/lib/billing/pricing";
 import { cn } from "@/lib/utils";
 import { Field, PersonInputs, emptyPerson, selectClass, type PersonFields } from "./fields";
+import { useFocusFirstError } from "@/lib/form-hooks";
 
 export type TrackOption = {
   id: string;
@@ -45,6 +46,7 @@ export function TeamForm({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [errors, setErrors] = useState<Record<string, string>>({});
+  useFocusFirstError(errors);
   const [name, setName] = useState(initial?.name ?? "");
   const [trackId, setTrackId] = useState(initial?.trackId ?? tracks[0]?.id ?? "");
   const [leader, setLeader] = useState<PersonFields>(initial?.leader ?? { ...emptyPerson(), email: leaderEmail });

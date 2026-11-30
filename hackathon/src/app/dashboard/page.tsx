@@ -19,6 +19,9 @@ import { getUserAndTeam } from "@/lib/session-user";
 import { getTeamRounds } from "@/lib/submissions/submissions";
 import { buildJourney, nextStep } from "@/lib/teams/journey";
 import { cn } from "@/lib/utils";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "My team" };
 
 const PAYMENT_BADGE = {
   UNPAID: { label: "Payment pending", className: "bg-amber-100 text-amber-900 ring-1 ring-amber-200" },
@@ -150,7 +153,7 @@ async function DashboardContent(props: PageProps<"/dashboard">) {
 
               <ul className="mt-5 grid gap-2" data-testid="member-list">
                 {team.members.map((m) => (
-                  <li key={m.id} className="flex items-center gap-3 rounded-2xl bg-secondary/50 px-3 py-2.5">
+                  <li key={m.id} className="flex min-w-0 items-center gap-3 rounded-2xl bg-secondary/50 px-3 py-2.5">
                     <span
                       className={cn(
                         "grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold",

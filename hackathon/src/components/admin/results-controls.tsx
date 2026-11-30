@@ -36,9 +36,9 @@ export function AwardForm({ teams, suggestions, nextRank }: { teams: Team[]; sug
       }}
       data-testid="award-form"
     >
-      <label className="grid gap-1.5 text-sm font-semibold">
+      <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
         Team
-        <select className={cn(selectClass, "h-10")} value={teamId} onChange={(e) => setTeamId(e.target.value)} required>
+        <select className={cn(selectClass, "h-10 min-w-0")} value={teamId} onChange={(e) => setTeamId(e.target.value)} required>
           <option value="">Choose a team…</option>
           {finalists.length > 0 && (
             <optgroup label="Finalists">
@@ -58,7 +58,7 @@ export function AwardForm({ teams, suggestions, nextRank }: { teams: Team[]; sug
           </optgroup>
         </select>
       </label>
-      <label className="grid gap-1.5 text-sm font-semibold">
+      <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
         Award
         <Input value={title} onChange={(e) => setTitle(e.target.value)} list="award-suggestions" placeholder="e.g. Winner" className="h-10 bg-white" required maxLength={60} />
         <datalist id="award-suggestions">
@@ -67,7 +67,7 @@ export function AwardForm({ teams, suggestions, nextRank }: { teams: Team[]; sug
           ))}
         </datalist>
       </label>
-      <label className="grid gap-1.5 text-sm font-semibold">
+      <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
         Order
         <Input value={rank} onChange={(e) => setRank(e.target.value)} type="number" min={1} max={99} className="h-10 bg-white text-center" />
       </label>

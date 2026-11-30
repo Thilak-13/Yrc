@@ -1,0 +1,59 @@
+# Checks the hackathon app on every push to main and every pull request that touches it.
+name: Hackathon app
+
+on:
+  push:
+    branches: [main]
+    paths: ["hackathon/**", ".github/workflows/hackathon-ci.yml"]
+  pull_request:
+    paths: ["hackathon/**", ".github/workflows/hackathon-ci.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hackathon-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, lint, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: hackathon
+    services:
+      postgres:
+        # Production runs PostgreSQL 19; the app only uses SQL common to both.
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: hackuser
+          POSTGRES_PASSWORD: devpass
+          POSTGRES_DB: hackathon_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hackuser -d hackathon_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      TEST_DATABASE_URL: postgresql://hackuser:devpass@localhost:5432/hackathon_test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "26.13.1"
+      # Node 26 no longer bundles corepack, so install the pinned pnpm directly.
+      - run: npm install --global pnpm@10.28.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test:int
+      - run: pnpm build && pnpm build:worker
+        env:
+          # Placeholders so the auth library doesn't log errors during the build.
+          # They are never used at runtime: the server has its own values.
+          BETTER_AUTH_SECRET: ci-build-placeholder-not-a-real-secret
+          BETTER_AUTH_URL: http://localhost:3000

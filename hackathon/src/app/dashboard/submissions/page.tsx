@@ -15,6 +15,9 @@ import { viewUrls } from "@/lib/submissions/files";
 import { getTeamRounds, type TeamRound } from "@/lib/submissions/submissions";
 import type { TeamWithMembers } from "@/lib/teams/queries";
 import { cn } from "@/lib/utils";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Submissions" };
 
 /** Request-time loader (not a component), so reading the clock here is fine. */
 async function loadRounds(team: TeamWithMembers) {

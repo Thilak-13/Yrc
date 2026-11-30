@@ -9,6 +9,9 @@ import { getJudgeRounds, type JudgeRound } from "@/lib/judging/judging";
 import { firstName } from "@/lib/names";
 import { JUDGE_ROLES, normaliseRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Judging" };
 
 /** Request-time loader (not a component), so reading the clock here is fine. */
 async function loadJudgeHome(judgeId: string) {

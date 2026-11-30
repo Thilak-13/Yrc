@@ -9,6 +9,9 @@ import { AbstractView } from "@/lib/abstract/render";
 import { getUserAndTeam } from "@/lib/session-user";
 import { cn } from "@/lib/utils";
 import { AbstractEditor } from "./abstract-editor";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Idea abstract" };
 
 const IST = (d: Date) =>
   d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "long", timeStyle: "short" }) + " IST";

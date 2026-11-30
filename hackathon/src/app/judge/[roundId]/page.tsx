@@ -12,6 +12,9 @@ import { judgingOpen } from "@/lib/judging/rules";
 import { formatScore } from "@/lib/judging/scoring";
 import { JUDGE_ROLES, normaliseRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Judging queue" };
 
 const FILTERS = [
   { key: "todo", label: "To score" },
@@ -110,8 +113,9 @@ async function Queue(props: PageProps<"/judge/[roundId]">) {
               {shown.map((e) => (
                 <li key={e.teamId}>
                   <Link href={`/judge/${roundId}/${e.teamCode}`} className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-secondary/40">
-                    <span className="w-24 shrink-0 font-mono text-sm font-bold text-yrc-crimson">{e.teamCode}</span>
+                    <span className="hidden w-24 shrink-0 font-mono text-sm font-bold text-yrc-crimson sm:block">{e.teamCode}</span>
                     <span className="min-w-0 flex-1">
+                      <span className="block font-mono text-xs font-bold text-yrc-crimson sm:hidden">{e.teamCode}</span>
                       <span className="block truncate text-sm font-semibold text-yrc-ink">{e.teamName ?? (e.problem ? e.problem.title : "Entry")}</span>
                       <span className="block truncate text-xs text-muted-foreground">
                         {e.problem ? `${e.problem.code} · ${e.problem.title}` : "No problem statement"}

@@ -9,6 +9,9 @@ import { AdminSkeleton } from "@/components/page-skeleton";
 import { formatISTDateTime } from "@/lib/event-format";
 import { AWARD_SUGGESTIONS, awardCandidates, listAwards } from "@/lib/results/awards";
 import { cn } from "@/lib/utils";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Results" };
 
 async function load() {
   await connection();

@@ -5,6 +5,9 @@ import { TeamForm } from "@/components/team/team-form";
 import type { PersonFields } from "@/components/team/fields";
 import { getUserAndTeam } from "@/lib/session-user";
 import { getActiveTracks } from "@/lib/teams/queries";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Edit your team" };
 
 async function EditTeamContent() {
   const { user, team } = await getUserAndTeam();

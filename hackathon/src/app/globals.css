@@ -282,3 +282,23 @@
     animation: none !important;
   }
 }
+
+/* Keyboard focus: a crimson ring with a white halo, visible on light and dark backgrounds.
+   Components with their own focus styles (shadcn buttons and inputs) are left alone. */
+@layer base {
+  :where(a, summary, button:not([data-slot]), [role="switch"], [role="radio"], [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--yrc-crimson);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgb(255 255 255 / 0.9);
+  }
+}
+
+/* A bare `grid` gets one column that may shrink below its content's width, so long unbroken text
+   (truncated names, links) can't stretch the page sideways on phones. Any grid-cols-* utility,
+   including responsive ones, overrides this; column-flow grids keep their implicit columns. */
+@layer base {
+  .grid:not(.grid-flow-col) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+

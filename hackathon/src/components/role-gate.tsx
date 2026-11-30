@@ -20,7 +20,7 @@ function ShellFallback() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
+      <main id="main" tabIndex={-1} className="outline-none mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
         <div className="h-8 w-56 animate-pulse rounded-lg bg-muted" />
         <div className="mt-6 h-32 animate-pulse rounded-xl bg-muted" />
       </main>

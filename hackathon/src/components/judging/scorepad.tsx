@@ -10,6 +10,7 @@ import type { RubricCriterion } from "@/db/schema";
 import { formatISTDateTime } from "@/lib/event-format";
 import { formatScore, weightedTotal } from "@/lib/judging/scoring";
 import { cn } from "@/lib/utils";
+import { useWarnBeforeLeaving } from "@/lib/form-hooks";
 
 type Props = {
   roundId: string;
@@ -40,6 +41,7 @@ export function Scorepad({ roundId, teamCode, rubric, initial, locked, nextHref,
   const total = complete ? weightedTotal(rubric, scores) : null;
   const dirty = signature(scores, feedback) !== (saved ?? signature({}, ""));
   const totalWeight = rubric.reduce((s, c) => s + c.weight, 0) || 1;
+  useWarnBeforeLeaving(dirty && !locked && !pending);
   const circumference = 2 * Math.PI * 34;
 
   function save(goNext: boolean) {

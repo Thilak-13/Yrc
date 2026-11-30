@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { Compass } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
     <div className="app-backdrop flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-4 py-20 text-center">
+      <main id="main" tabIndex={-1} className="outline-none mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-4 py-20 text-center">
         <span className="grid size-16 place-items-center rounded-3xl bg-gradient-to-br from-yrc-crimson to-yrc-maroon text-white shadow-premium-lg">
           <Compass className="size-8" aria-hidden />
         </span>

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { joinTeam } from "@/app/dashboard/team/actions";
 import { Field, PersonInputs, emptyPerson, type PersonFields } from "./fields";
+import { useFocusFirstError } from "@/lib/form-hooks";
 
 /** `defaultCode` pre-fills the code (from an invite link); `redirectTo` is where to go once joined. */
 export function JoinForm({ email, defaultCode = "", redirectTo }: { email: string; defaultCode?: string; redirectTo?: string }) {
@@ -15,6 +16,7 @@ export function JoinForm({ email, defaultCode = "", redirectTo }: { email: strin
   const [code, setCode] = useState(defaultCode);
   const [me, setMe] = useState<PersonFields>({ ...emptyPerson(), email });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  useFocusFirstError(errors);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();

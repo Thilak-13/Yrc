@@ -106,7 +106,7 @@ export default function JoinPage(props: PageProps<"/join/[code]">) {
   return (
     <div className="app-backdrop flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 items-start px-4 py-10 sm:px-6 sm:py-16">
+      <main id="main" tabIndex={-1} className="outline-none mx-auto flex w-full max-w-2xl flex-1 items-start px-4 py-10 sm:px-6 sm:py-16">
         <section className="card-premium hairline-top w-full p-6 sm:p-8">
           <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-muted" />}>
             <JoinContent params={props.params} />

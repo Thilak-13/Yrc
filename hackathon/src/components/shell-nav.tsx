@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -47,21 +47,38 @@ function activeHref(hrefs: string[], pathname: string) {
     .sort((a, b) => b.length - a.length)[0];
 }
 
-export function ShellNav({ links }: { links: { href: string; label: string }[] }) {
+export function ShellNav({ links }: { links: { href: string; label: string; short?: string }[] }) {
   const pathname = usePathname();
   const current = activeHref(
     links.map((l) => l.href),
     pathname,
   );
   const activeRef = useRef<HTMLAnchorElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
   // On phones the row scrolls sideways; keep the current section's tab in view.
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [pathname]);
+  // Fade whichever edge has more tabs beyond it, so it's clear the row scrolls.
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const update = () => setEdges({ left: row.scrollLeft > 4, right: row.scrollLeft + row.clientWidth < row.scrollWidth - 4 });
+    const frame = requestAnimationFrame(update);
+    row.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(row);
+    return () => {
+      cancelAnimationFrame(frame);
+      row.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, []);
   return (
-    <nav aria-label="Sections" className="border-b border-black/[0.06] bg-white/70 backdrop-blur">
+    <nav aria-label="Sections" className="relative border-b border-black/[0.06] bg-white/70 backdrop-blur">
       {/* One line on every screen; on phones the row scrolls sideways instead of wrapping. */}
-      <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 py-2 [scrollbar-width:none] sm:px-4">
+      <div ref={rowRef} className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 py-2 [scrollbar-width:none] sm:px-4">
         {links.map((l) => {
           const active = l.href === current;
           return (
@@ -71,15 +88,24 @@ export function ShellNav({ links }: { links: { href: string; label: string }[] }
               ref={active ? activeRef : undefined}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors",
+                "shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-colors sm:px-3.5",
                 active ? "bg-yrc-maroon text-white shadow-sm" : "text-muted-foreground hover:bg-black/5 hover:text-foreground",
               )}
             >
-              {l.label}
+              {l.short ? (
+                <>
+                  <span className="sm:hidden">{l.short}</span>
+                  <span className="hidden sm:inline">{l.label}</span>
+                </>
+              ) : (
+                l.label
+              )}
             </Link>
           );
         })}
       </div>
+      <span aria-hidden className={cn("pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-white to-transparent transition-opacity", edges.left ? "opacity-100" : "opacity-0")} />
+      <span aria-hidden className={cn("pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent transition-opacity", edges.right ? "opacity-100" : "opacity-0")} />
     </nav>
   );
 }

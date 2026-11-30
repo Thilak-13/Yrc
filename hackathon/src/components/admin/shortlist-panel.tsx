@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Info, Lock, Send } from "lucide-react";
 import { publishShortlistAction } from "@/app/admin/judging/actions";
 import { Button } from "@/components/ui/button";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { rankStandings, type RankBy } from "@/lib/judging/scoring";
 import { firstName } from "@/lib/names";
 import { cn } from "@/lib/utils";
@@ -152,7 +153,7 @@ export function ShortlistPanel({ roundId, rows, passLabel, blocker, defaultAdvan
       </section>
 
       <section className="card-premium overflow-hidden" aria-label="Standings">
-        <div className="overflow-x-auto">
+        <ScrollRegion label="Standings table" hint="Swipe sideways to see every column.">
           <table className="w-full min-w-[46rem] text-sm" data-testid="standings">
             <thead className="bg-secondary/60 text-left text-xs font-bold uppercase tracking-wider text-muted-foreground">
               <tr>
@@ -192,7 +193,7 @@ export function ShortlistPanel({ roundId, rows, passLabel, blocker, defaultAdvan
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
         {n > 0 && n < ranked.length && <p className="border-t border-black/5 px-4 py-2.5 text-xs text-muted-foreground">The gold line marks the cut-off.</p>}
       </section>
     </div>

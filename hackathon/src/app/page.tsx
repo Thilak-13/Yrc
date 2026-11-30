@@ -278,7 +278,7 @@ export default function Home() {
         </Link>
       </SiteHeader>
 
-      <main className="flex-1">
+      <main id="main" tabIndex={-1} className="outline-none flex-1">
         {/* ── Hero ── */}
         <section className="bg-grain relative isolate -mt-16 overflow-hidden bg-yrc-ink pt-16 text-white">
           <div className="glow-drift pointer-events-none absolute -top-64 left-1/2 -z-10 size-[56rem] rounded-full bg-yrc-crimson/50 blur-3xl" />
@@ -306,8 +306,8 @@ export default function Home() {
               </a>
             </div>
           </div>
-          <dl className="relative border-t border-white/10 bg-black/20">
-            <div className="mx-auto grid max-w-5xl grid-cols-2 px-4 sm:grid-cols-4 sm:px-6">
+          <div className="relative border-t border-white/10 bg-black/20">
+            <dl className="mx-auto grid max-w-5xl grid-cols-2 px-4 sm:grid-cols-4 sm:px-6">
               {[
                 ["24 hrs", "Non-stop building"],
                 ["2 tracks", "Health & open innovation"],
@@ -319,8 +319,8 @@ export default function Home() {
                   <dd className="mt-1 text-xs text-white/55">{l}</dd>
                 </div>
               ))}
-            </div>
-          </dl>
+            </dl>
+          </div>
         </section>
 
         {/* ── Marquee ── */}
@@ -368,14 +368,16 @@ export default function Home() {
             </Reveal>
             <ol className="grid gap-5 md:grid-cols-4">
               {HOW.map((h, i) => (
-                <Reveal key={h.title} delay={i * 110}>
-                  <li className="glass relative h-full rounded-3xl p-6">
-                    <span className="text-gold-gradient text-5xl font-black leading-none">{String(i + 1).padStart(2, "0")}</span>
-                    <h.icon className="absolute right-6 top-6 size-6 text-white/40" aria-hidden />
-                    <h3 className="mt-5 text-lg font-bold">{h.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-white/65">{h.text}</p>
-                  </li>
-                </Reveal>
+                <li key={h.title}>
+                  <Reveal delay={i * 110} className="h-full">
+                    <div className="glass relative h-full rounded-3xl p-6">
+                      <span className="text-gold-gradient text-5xl font-black leading-none">{String(i + 1).padStart(2, "0")}</span>
+                      <h.icon className="absolute right-6 top-6 size-6 text-white/40" aria-hidden />
+                      <h3 className="mt-5 text-lg font-bold">{h.title}</h3>
+                      <p className="mt-2 text-sm leading-relaxed text-white/65">{h.text}</p>
+                    </div>
+                  </Reveal>
+                </li>
               ))}
             </ol>
           </div>
@@ -482,11 +484,11 @@ export default function Home() {
       </main>
 
       {/* Sticky call to action on phones */}
-      <div className="sticky bottom-0 z-30 border-t border-black/5 bg-background/90 p-3 backdrop-blur-xl sm:hidden">
+      <aside aria-label="Register" className="sticky bottom-0 z-30 border-t border-black/5 bg-background/90 p-3 backdrop-blur-xl sm:hidden">
         <Link href={REGISTER_HREF} className="btn-gold-premium flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-base font-black">
           Register your team <ArrowRight className="size-5" aria-hidden />
         </Link>
-      </div>
+      </aside>
       <SiteFooter />
     </div>
   );

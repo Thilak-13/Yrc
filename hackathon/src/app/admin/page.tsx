@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { smtpHealth } from "@/lib/mailer";
 import { AdminSkeleton } from "@/components/page-skeleton";
 import Link from "next/link";
@@ -22,6 +23,9 @@ import { requireRole } from "@/lib/auth-guard";
 import { formatINR } from "@/lib/billing/pricing";
 import { ADMIN_ROLES } from "@/lib/roles";
 import { cn } from "@/lib/utils";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Admin" };
 
 const KIND_LABEL: Record<string, string> = {
   GATE_CHECKIN: "Gate check-in",
@@ -69,7 +73,9 @@ function Section({ title, description, children, className }: { title: string; d
         <CardTitle>{title}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
-      <CardContent className="overflow-x-auto">{children}</CardContent>
+      <CardContent className="min-w-0">
+        <ScrollRegion label={title}>{children}</ScrollRegion>
+      </CardContent>
     </Card>
   );
 }

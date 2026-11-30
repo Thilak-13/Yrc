@@ -8,6 +8,7 @@ import { ABSTRACT_MAX, ABSTRACT_MIN, abstractLength } from "@/lib/abstract/valid
 import { AbstractView } from "@/lib/abstract/render";
 import { cn } from "@/lib/utils";
 import { lockAbstractAction, saveAbstractAction } from "./actions";
+import { useWarnBeforeLeaving } from "@/lib/form-hooks";
 
 export function AbstractEditor({ initialText, hasProblem }: { initialText: string; hasProblem: boolean }) {
   const router = useRouter();
@@ -19,6 +20,7 @@ export function AbstractEditor({ initialText, hasProblem }: { initialText: strin
 
   const len = abstractLength(text);
   const dirty = text !== saved;
+  useWarnBeforeLeaving(dirty);
   const tooLong = len > ABSTRACT_MAX;
   const complete = len >= ABSTRACT_MIN && !tooLong;
   const canLock = hasProblem && complete && !dirty;

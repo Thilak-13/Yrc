@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { updateMyDetails } from "@/app/dashboard/team/actions";
 import { PersonInputs, type PersonFields } from "./fields";
+import { useFocusFirstError } from "@/lib/form-hooks";
 
 /** Lets any member correct their own details (food preference, T-shirt, phone…) without asking the lead. */
 export function MyDetailsForm({ initial }: { initial: PersonFields }) {
@@ -13,6 +14,7 @@ export function MyDetailsForm({ initial }: { initial: PersonFields }) {
   const [pending, startTransition] = useTransition();
   const [me, setMe] = useState<PersonFields>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  useFocusFirstError(errors);
 
   function save(e: React.FormEvent) {
     e.preventDefault();

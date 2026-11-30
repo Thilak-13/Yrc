@@ -15,6 +15,12 @@ import { JUDGE_ROLES, normaliseRole } from "@/lib/roles";
 import { youtubeId } from "@/lib/submissions/embed";
 import { viewUrls } from "@/lib/submissions/files";
 import { cn } from "@/lib/utils";
+import type { Metadata } from "next";
+
+export async function generateMetadata(props: PageProps<"/judge/[roundId]/[teamCode]">): Promise<Metadata> {
+  const { teamCode } = await props.params;
+  return { title: `Score ${teamCode}` };
+}
 
 /** Request-time loader (not a component), so reading the clock here is fine. */
 async function loadEntry(roundId: string, teamCode: string, judgeId: string) {
@@ -56,11 +62,11 @@ async function Entry(props: PageProps<"/judge/[roundId]/[teamCode]">) {
         <div className="flex items-center gap-2">
           {e.prevCode ? (
             <Link href={`/judge/${roundId}/${e.prevCode}`} className={navLink} aria-label="Previous entry">
-              <ArrowLeft className="size-4" aria-hidden /> Prev
+              <ArrowLeft className="size-4" aria-hidden /> Previous
             </Link>
           ) : (
             <span className={cn(navLink, "pointer-events-none opacity-40")} aria-hidden>
-              <ArrowLeft className="size-4" /> Prev
+              <ArrowLeft className="size-4" /> Previous
             </span>
           )}
           <span className="px-1 text-sm font-semibold tabular-nums text-muted-foreground" data-testid="position">

@@ -12,6 +12,7 @@ import type { RepoCheckStatus } from "@/lib/submissions/github";
 import { checkUpload, UPLOAD_KINDS, type UploadKind } from "@/lib/submissions/uploads";
 import { cn } from "@/lib/utils";
 import { RepoStatus } from "./repo-status";
+import { useFocusFirstError, useWarnBeforeLeaving } from "@/lib/form-hooks";
 
 type Fields = { repoUrl: string; liveDemoUrl: string; deckUrl: string; videoUrl: string; notes: string };
 
@@ -49,6 +50,8 @@ export function SubmissionForm({ roundId, closesLabel, storage, initial, files, 
   const [pending, startTransition] = useTransition();
   const [progress, setProgress] = useState<Partial<Record<UploadKind, number>>>({});
   const dirty = (Object.keys(values) as (keyof Fields)[]).some((k) => values[k].trim() !== baseline[k].trim());
+  useFocusFirstError(errors);
+  useWarnBeforeLeaving(dirty);
   const set = (k: keyof Fields) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValues((v) => ({ ...v, [k]: e.target.value }));
 
   function save(e: React.FormEvent) {
