@@ -22,6 +22,13 @@
       "when": 1795962816618,
       "tag": "0002_tidy_nightshade",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796005946470,
+      "tag": "0003_judging_and_results",
+      "breakpoints": true
     }
   ]
 }

@@ -50,6 +50,8 @@ export const certificateCategoryEnum = pgEnum("certificate_category", [
   "MENTOR",
   "JUDGE",
 ]);
+/** Outcome of checking a submission's GitHub repository (src/lib/submissions/github.ts). */
+export const repoCheckStatusEnum = pgEnum("repo_check_status", ["FOUND", "VERIFIED", "LATE_COMMITS", "NOT_FOUND", "UNREACHABLE"]);
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -81,6 +83,8 @@ export const eventSettings = pgTable(
     registrationClosesAt: tz("registration_closes_at").notNull(),
     startsAt: tz("starts_at").notNull(),
     endsAt: tz("ends_at").notNull(),
+    /** When set, /winners shows the awards; null keeps results private. */
+    resultsPublishedAt: tz("results_published_at"),
     ...timestamps,
   },
   (t) => [
@@ -199,6 +203,8 @@ export const teams = pgTable(
     abstractLockedAt: tz("abstract_locked_at"),
     paymentStatus: paymentStatusEnum("payment_status").notNull().default("UNPAID"),
     stageStatus: stageStatusEnum("stage_status").notNull().default("REGISTERED"),
+    /** The team agreed to show its project (name, links) on the public winners page. */
+    showcaseConsent: boolean("showcase_consent").notNull().default(false),
     ...timestamps,
   },
   (t) => [
@@ -340,6 +346,8 @@ export const rounds = pgTable(
     closesAt: tz("closes_at").notNull(),
     isBlindJudging: boolean("is_blind_judging").notNull().default(true),
     rubricJson: jsonb("rubric_json").$type<RubricCriterion[]>().notNull(),
+    /** When the organisers last published this round's shortlist (team stages were updated). */
+    shortlistedAt: tz("shortlisted_at"),
     ...timestamps,
   },
   (t) => [
@@ -365,7 +373,14 @@ export const submissions = pgTable(
     videoKey: text("video_key"),
     codeZipKey: text("code_zip_key"),
     liveDemoUrl: text("live_demo_url"),
+    /** Links teams can give instead of uploading (e.g. Google Drive, YouTube). */
+    deckUrl: text("deck_url"),
+    videoUrl: text("video_url"),
     notes: text("notes"),
+    submittedByUserId: text("submitted_by_user_id").references(() => user.id, { onDelete: "set null" }),
+    repoCheckStatus: repoCheckStatusEnum("repo_check_status"),
+    repoCheckedAt: tz("repo_checked_at"),
+    /** Last saved (submissions stay editable until the round closes). */
     submittedAt: tz("submitted_at").notNull().defaultNow(),
     ...timestamps,
   },
@@ -400,6 +415,25 @@ export const evaluations = pgTable(
   ],
 );
 
+/* ─────────────────────── Awards ─────────────────────── */
+
+/** Prizes shown on /winners once results are published (event_settings.results_published_at). */
+export const awards = pgTable(
+  "awards",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    /** e.g. "Winner", "First runner-up", "Best health hack" */
+    title: text("title").notNull(),
+    /** Display order on /winners, 1 first. */
+    rank: integer("rank").notNull(),
+    ...timestamps,
+  },
+  (t) => [unique("awards_team_title_unique").on(t.teamId, t.title), check("awards_rank_positive", sql`${t.rank} > 0`)],
+);
+
 /* ─────────────────────── Certificates ─────────────────────── */
 
 export const certificates = pgTable(
@@ -410,6 +444,8 @@ export const certificates = pgTable(
     certCode: text("cert_code").notNull().unique(),
     userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     teamId: uuid("team_id").references(() => teams.id, { onDelete: "set null" }),
+    /** Participant certificates belong to a team member (who may never have signed in). */
+    teamMemberId: uuid("team_member_id").references(() => teamMembers.id, { onDelete: "set null" }),
     /** Snapshot so verification survives the post-event PII purge. */
     recipientName: text("recipient_name").notNull(),
     category: certificateCategoryEnum("category").notNull(),
@@ -418,7 +454,14 @@ export const certificates = pgTable(
     issuedAt: tz("issued_at").notNull().defaultNow(),
     revokedAt: tz("revoked_at"),
   },
-  (t) => [index("certificates_user_id_idx").on(t.userId)],
+  (t) => [
+    index("certificates_user_id_idx").on(t.userId),
+    // Issuing again never duplicates: one per member, category and award; one per staff member and category.
+    uniqueIndex("certificates_member_unique")
+      .on(t.teamMemberId, t.category, sql`coalesce(award_title, '')`)
+      .where(sql`team_member_id is not null`),
+    uniqueIndex("certificates_staff_unique").on(t.userId, t.category).where(sql`team_member_id is null and user_id is not null`),
+  ],
 );
 
 /* ─────────────────────── Relations ─────────────────────── */
@@ -495,4 +538,9 @@ export const evaluationsRelations = relations(evaluations, ({ one }) => ({
 export const certificatesRelations = relations(certificates, ({ one }) => ({
   user: one(user, { fields: [certificates.userId], references: [user.id] }),
   team: one(teams, { fields: [certificates.teamId], references: [teams.id] }),
+  teamMember: one(teamMembers, { fields: [certificates.teamMemberId], references: [teamMembers.id] }),
+}));
+
+export const awardsRelations = relations(awards, ({ one }) => ({
+  team: one(teams, { fields: [awards.teamId], references: [teams.id] }),
 }));

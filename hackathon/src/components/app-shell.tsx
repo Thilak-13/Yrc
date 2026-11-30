@@ -7,14 +7,19 @@ import { ROLE_LABELS, normaliseRole, type UserRole } from "@/lib/roles";
 
 const EVERYONE: UserRole[] = ["PARTICIPANT", "MENTOR", "JUDGE", "VOLUNTEER", "ADMIN"];
 
+// Judges, mentors and volunteers don't compete, so the team pages stay out of their menu;
+// organisers keep "My team" to see the participant journey.
 const NAV: { href: string; label: string; roles: UserRole[] }[] = [
-  { href: "/dashboard", label: "My team", roles: EVERYONE },
+  { href: "/dashboard", label: "My team", roles: ["PARTICIPANT", "ADMIN"] },
   { href: "/dashboard/problems", label: "Problem statements", roles: EVERYONE },
-  { href: "/dashboard/abstract", label: "Idea abstract", roles: EVERYONE },
-  { href: "/dashboard/pass", label: "My pass", roles: EVERYONE },
+  { href: "/dashboard/abstract", label: "Idea abstract", roles: ["PARTICIPANT"] },
+  { href: "/dashboard/submissions", label: "Submissions", roles: ["PARTICIPANT"] },
+  { href: "/dashboard/pass", label: "My pass", roles: ["PARTICIPANT"] },
   { href: "/judge", label: "Judging", roles: ["JUDGE", "MENTOR", "ADMIN"] },
   { href: "/scanner", label: "Scanner", roles: ["VOLUNTEER", "ADMIN"] },
   { href: "/admin", label: "Admin", roles: ["ADMIN"] },
+  { href: "/admin/judging", label: "Shortlist", roles: ["ADMIN"] },
+  { href: "/admin/results", label: "Results", roles: ["ADMIN"] },
   { href: "/admin/setup", label: "Event setup", roles: ["ADMIN"] },
   { href: "/admin/people", label: "People", roles: ["ADMIN"] },
 ];

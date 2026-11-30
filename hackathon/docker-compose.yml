@@ -27,6 +27,16 @@ x-app-env: &app-env
   ALLOW_EARLY_REGISTRATION: ${ALLOW_EARLY_REGISTRATION:-false}
   CLIENT_IP_HEADERS: ${CLIENT_IP_HEADERS:-}
   TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+  # File uploads for submissions (RustFS). The server talks to S3_ENDPOINT (e.g. http://rustfs:9000);
+  # browsers upload to S3_PUBLIC_ENDPOINT (e.g. https://storage.yourdomain.in). Blank = links only.
+  S3_ENDPOINT: ${S3_ENDPOINT:-}
+  S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-}
+  S3_REGION: ${S3_REGION:-us-east-1}
+  S3_BUCKET: ${S3_BUCKET:-hackathon-assets}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+  # Optional: raises GitHub's limit for repository checks from 60 to 5,000 an hour.
+  GITHUB_TOKEN: ${GITHUB_TOKEN:-}
 
 x-build: &build
   context: .

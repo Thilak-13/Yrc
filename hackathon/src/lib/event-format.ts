@@ -12,6 +12,18 @@ export function formatISTDateTime(d: Date): string {
   return d.toLocaleString("en-IN", { timeZone: TZ, day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 
+/** "10:00 pm" */
+export function formatISTTime(d: Date): string {
+  return d.toLocaleTimeString("en-IN", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+}
+
+/** "29 Jan, 8:00 pm – 10:00 pm IST", or with both dates when the window spans days. */
+export function formatISTWindow(opens: Date, closes: Date): string {
+  const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: TZ });
+  const end = day(opens) === day(closes) ? formatISTTime(closes) : formatISTDateTime(closes);
+  return `${formatISTDateTime(opens)} – ${end} IST`;
+}
+
 /** "29–30 January 2027", or "31 January – 1 February 2027" across months. */
 export function formatEventDates(starts: Date, ends: Date): string {
   const part = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-GB", { timeZone: TZ, ...o });

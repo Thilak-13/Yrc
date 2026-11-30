@@ -3,8 +3,8 @@ import Link from "next/link";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { CalendarClock, Download, Pencil, QrCode, UserPlus, Users } from "lucide-react";
 import { db } from "@/db";
-import { orders, problemStatements, rounds, tracks } from "@/db/schema";
-import { JourneyTracker, NextUpCard } from "@/components/dashboard/journey";
+import { awards, orders, problemStatements, rounds, tracks } from "@/db/schema";
+import { JourneyEndCard, JourneyTracker, NextUpCard, type JourneyEnd } from "@/components/dashboard/journey";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { InviteShare } from "@/components/team/invite-share";
 import { JoinForm } from "@/components/team/join-form";
@@ -16,6 +16,9 @@ import { formatINR } from "@/lib/billing/pricing";
 import { formatEventDates, formatISTDate } from "@/lib/event-format";
 import { getEventSettings, registrationState } from "@/lib/event-settings";
 import { getUserAndTeam } from "@/lib/session-user";
+import { getTeamRounds } from "@/lib/submissions/submissions";
+import { certificatesForUser } from "@/lib/results/certificates";
+import { CertificatesCard } from "@/components/results/certificates-card";
 import { buildJourney, nextStep } from "@/lib/teams/journey";
 import { cn } from "@/lib/utils";
 
@@ -46,12 +49,16 @@ async function loadDashboard() {
     ? await db.select({ code: problemStatements.code, title: problemStatements.title }).from(problemStatements).where(eq(problemStatements.id, team.problemStatementId))
     : [];
   const [latestOrder] = team ? await db.select().from(orders).where(eq(orders.teamId, team.id)).orderBy(desc(orders.createdAt)).limit(1) : [];
-  return { user, team, settings, roundOneClosesAt: roundOne?.closesAt ?? null, problem: problem ?? null, latestOrder, now: Date.now() };
+  const now = Date.now();
+  const teamRounds = team ? await getTeamRounds(team, new Date(now)) : [];
+  const certs = await certificatesForUser(user.id);
+  const teamAwards = team && settings.resultsPublishedAt ? (await db.select({ title: awards.title }).from(awards).where(eq(awards.teamId, team.id))).map((a) => a.title) : [];
+  return { user, team, settings, roundOneClosesAt: roundOne?.closesAt ?? null, problem: problem ?? null, latestOrder, teamRounds, certs, teamAwards, now };
 }
 
 async function DashboardContent(props: PageProps<"/dashboard">) {
   const { error, paid } = await props.searchParams;
-  const { user, team, settings, roundOneClosesAt, problem, latestOrder, now } = await loadDashboard();
+  const { user, team, settings, roundOneClosesAt, problem, latestOrder, teamRounds, certs, teamAwards, now } = await loadDashboard();
   const regState = registrationState(settings);
   const eventDates = formatEventDates(settings.startsAt, settings.endsAt);
   const isLeader = team?.leaderId === user.id;
@@ -65,6 +72,9 @@ async function DashboardContent(props: PageProps<"/dashboard">) {
     eventStartsAt: settings.startsAt,
     eventDates,
     roundOneClosesAt,
+    now: new Date(now),
+    rounds: teamRounds,
+    eliminated: team?.stageStatus === "ELIMINATED",
     team: team
       ? {
           code: team.teamCode,
@@ -78,6 +88,17 @@ async function DashboardContent(props: PageProps<"/dashboard">) {
       : null,
   });
   const next = nextStep(steps);
+  // Once nothing is left to do, the top card tells the ending instead of "All set".
+  const end: JourneyEnd | null =
+    next || !team
+      ? null
+      : teamAwards.length
+        ? { kind: "winner", teamName: team.name, awards: teamAwards, hasCertificates: certs.length > 0 }
+        : team.stageStatus === "ELIMINATED"
+          ? { kind: "out", teamName: team.name, resultsOut: Boolean(settings.resultsPublishedAt) }
+          : settings.resultsPublishedAt
+            ? { kind: "wrap", hasCertificates: certs.length > 0 }
+            : null;
   const paidOrder = latestOrder?.status === "PAID" ? latestOrder : null;
 
   return (
@@ -108,11 +129,12 @@ async function DashboardContent(props: PageProps<"/dashboard">) {
           </div>
         </section>
       ) : (
-        <NextUpCard step={next} now={now} allDoneText={`See you on ${eventDates} at ${settings.venue}. Bring your college ID and your QR pass.`} />
+        end ? <JourneyEndCard end={end} /> : <NextUpCard step={next} now={now} allDoneText={`See you on ${eventDates} at ${settings.venue}. Bring your college ID and your QR pass.`} />
       )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid content-start gap-6">
+          <CertificatesCard certs={certs} />
           {team ? (
             <section className="card-premium hairline-top overflow-hidden p-5 sm:p-6" data-testid="team-card">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

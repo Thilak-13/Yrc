@@ -1,12 +1,20 @@
 import Link from "next/link";
-import { ArrowRight, Check, CreditCard, FileText, Hourglass, Lightbulb, QrCode, Rocket, Users } from "lucide-react";
-import { formatISTDate } from "@/lib/event-format";
+import { ArrowRight, Check, CreditCard, FileText, Hammer, Heart, Hourglass, Lightbulb, PartyPopper, QrCode, Rocket, Trophy, Users } from "lucide-react";
+import { formatISTDate, formatISTDateTime } from "@/lib/event-format";
 import type { JourneyStep, StepKey } from "@/lib/teams/journey";
 import { cn } from "@/lib/utils";
 
-const ICON: Record<StepKey, typeof Users> = { team: Users, pay: CreditCard, problem: Lightbulb, abstract: FileText, pass: QrCode, event: Rocket };
+const ICON: Record<StepKey, typeof Users> = { team: Users, pay: CreditCard, problem: Lightbulb, abstract: FileText, pass: QrCode, event: Rocket, build: Hammer };
+
+const dueText = (s: JourneyStep) => (s.due ? (s.dueWithTime ? `${formatISTDateTime(s.due)} IST` : formatISTDate(s.due)) : "");
 
 function daysLeft(due: Date, now: number) {
+  const ms = due.getTime() - now;
+  if (ms >= 0 && ms < 86_400_000) {
+    const h = Math.floor(ms / 3_600_000);
+    const m = Math.floor((ms % 3_600_000) / 60_000);
+    return h > 0 ? `${h}h ${m}m left` : `${m} min left`;
+  }
   const d = Math.ceil((due.getTime() - now) / 86_400_000);
   if (d < 0) return null;
   return d === 0 ? "due today" : d === 1 ? "1 day left" : `${d} days left`;
@@ -39,7 +47,7 @@ export function NextUpCard({ step, now, allDoneText }: { step: JourneyStep | nul
           <p className="mt-2 max-w-xl text-white/80">{step.detail}</p>
           {step.due && (
             <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/90">
-              Due {formatISTDate(step.due)}
+              {step.dueLabel === "Closes" ? "Closes" : step.dueLabel === "Opens" ? "Opens" : "Due"} {dueText(step)}
               {left && <span className="text-yrc-gold">· {left}</span>}
             </p>
           )}
@@ -54,6 +62,61 @@ export function NextUpCard({ step, now, allDoneText }: { step: JourneyStep | nul
   );
 }
 
+export type JourneyEnd =
+  | { kind: "winner"; teamName: string; awards: string[]; hasCertificates: boolean }
+  | { kind: "out"; teamName: string; resultsOut: boolean }
+  | { kind: "wrap"; hasCertificates: boolean };
+
+/** Replaces "Next up" once there's nothing left to do: a win, a kind goodbye, or the wrap-up. */
+export function JourneyEndCard({ end }: { end: JourneyEnd }) {
+  const cta =
+    end.kind === "out" && !end.resultsOut ? { href: "/dashboard/submissions", label: "See your entries" } : { href: "/winners", label: "See the winners" };
+  const { eyebrow, title, text, Icon, tone } =
+    end.kind === "winner"
+      ? {
+          eyebrow: "Congratulations",
+          title: end.awards.length === 1 ? `${end.awards[0]}: ${end.teamName}` : `${end.teamName} won ${end.awards.length} awards`,
+          text: `${end.awards.length > 1 ? `${end.awards.join(" and ")}. ` : ""}Well earned. ${end.hasCertificates ? "Your certificates are below, ready to download and share." : "Your certificates will appear here soon."}`,
+          Icon: Trophy,
+          tone: "from-yrc-crimson via-yrc-maroon to-yrc-ink",
+        }
+      : end.kind === "out"
+        ? {
+            eyebrow: "Thank you",
+            title: "Thank you for building with us",
+            text: `${end.teamName} wasn't shortlisted to continue this time. Your entries stay on the Submissions page${end.resultsOut ? ", and the winners have been announced." : "."}`,
+            Icon: Heart,
+            tone: "from-[#4a3438] via-[#3a2629] to-yrc-ink",
+          }
+        : {
+            eyebrow: "That's a wrap",
+            title: "Thank you for an incredible 24 hours",
+            text: `The results are out. ${end.hasCertificates ? "Your certificates are below." : "Your certificates will appear here soon."}`,
+            Icon: PartyPopper,
+            tone: "from-yrc-crimson via-yrc-maroon to-yrc-ink",
+          };
+  return (
+    <section className={cn("bg-grain relative overflow-hidden rounded-3xl bg-gradient-to-br p-6 text-white shadow-premium-lg sm:p-8", tone)} data-testid="next-up" data-end={end.kind}>
+      <div className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full bg-yrc-gold/20 blur-3xl" />
+      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex items-start gap-4">
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/10 text-yrc-gold ring-1 ring-white/15">
+            <Icon className="size-6" aria-hidden />
+          </span>
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.3em] text-yrc-gold">{eyebrow}</p>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h2>
+            <p className="mt-2 max-w-xl text-white/80">{text}</p>
+          </div>
+        </div>
+        <Link href={cta.href} className="btn-gold-premium btn-shine inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-2xl px-6 text-base font-black">
+          {cta.label} <ArrowRight className="size-5" aria-hidden />
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 /** The full journey as a vertical tracker: done, current, waiting and upcoming steps with deadlines. */
 export function JourneyTracker({ steps }: { steps: JourneyStep[] }) {
   return (
@@ -62,7 +125,8 @@ export function JourneyTracker({ steps }: { steps: JourneyStep[] }) {
         Your journey
       </h2>
       <p className="text-xs text-muted-foreground">
-        {steps.filter((s) => s.state === "done").length} of {steps.length - 1} steps complete
+        {/* Hackathon day is a date, not a task, so it doesn't count towards progress. */}
+        {steps.filter((s) => s.key !== "event" && s.state === "done").length} of {steps.filter((s) => s.key !== "event").length} steps complete
       </p>
       <ol className="mt-5 grid gap-1" data-testid="journey">
         {steps.map((s, i) => {
@@ -90,7 +154,7 @@ export function JourneyTracker({ steps }: { steps: JourneyStep[] }) {
                 <p className="text-xs leading-relaxed text-muted-foreground">{s.detail}</p>
                 {s.due && s.state !== "done" && (
                   <p className="mt-0.5 text-[11px] font-semibold text-yrc-crimson">
-                    {s.key === "event" ? "On" : "By"} {formatISTDate(s.due)}
+                    {s.dueLabel ?? "By"} {dueText(s)}
                   </p>
                 )}
                 {s.cta && s.state !== "current" && (

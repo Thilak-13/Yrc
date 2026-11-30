@@ -5,7 +5,7 @@
  */
 
 export type StepState = "done" | "current" | "waiting" | "upcoming";
-export type StepKey = "team" | "pay" | "problem" | "abstract" | "pass" | "event";
+export type StepKey = "team" | "pay" | "problem" | "abstract" | "pass" | "event" | "build";
 
 export type JourneyStep = {
   key: StepKey;
@@ -13,7 +13,23 @@ export type JourneyStep = {
   detail: string;
   state: StepState;
   due?: Date;
+  /** How the due date reads in the tracker: "By" (default), "On" or "Opens"/"Closes". */
+  dueLabel?: "By" | "On" | "Opens" | "Closes";
+  /** Show the time as well as the date (build rounds last a couple of hours). */
+  dueWithTime?: boolean;
   cta?: { href: string; label: string };
+};
+
+/** A round as the journey needs it (see src/lib/submissions/submissions.ts getTeamRounds). */
+export type JourneyRound = {
+  orderIndex: number;
+  name: string;
+  opensAt: Date;
+  closesAt: Date;
+  phase: "UPCOMING" | "OPEN" | "CLOSED";
+  entered: boolean;
+  outcome: "PENDING" | "ADVANCED" | "NOT_ADVANCED";
+  blocker: string | null;
 };
 
 export type JourneyInput = {
@@ -23,6 +39,10 @@ export type JourneyInput = {
   eventStartsAt: Date;
   eventDates: string; // e.g. "29–30 January 2027"
   roundOneClosesAt: Date | null;
+  /** The clock, rounds and elimination drive the event-day steps; without them the journey ends at "Hackathon day". */
+  now?: Date;
+  rounds?: JourneyRound[];
+  eliminated?: boolean;
   team: null | {
     code: string;
     trackName: string;
@@ -36,12 +56,14 @@ export type JourneyInput = {
 
 export function buildJourney(j: JourneyInput): JourneyStep[] {
   const t = j.team;
+  const started = j.now !== undefined && j.now >= j.eventStartsAt;
   const eventStep: JourneyStep = {
     key: "event",
     title: "Hackathon day",
-    detail: `${j.eventDates} · check in at the gate with your pass, then build for 24 hours.`,
-    state: "upcoming",
+    detail: started ? `${j.eventDates} · you're in. Build, submit and pitch!` : `${j.eventDates} · check in at the gate with your pass, then build for 24 hours.`,
+    state: started && t?.paid ? "done" : "upcoming",
     due: j.eventStartsAt,
+    dueLabel: "On",
   };
 
   if (!t) {
@@ -115,7 +137,7 @@ export function buildJourney(j: JourneyInput): JourneyStep[] {
 
   steps.push(
     t.abstractLockedAt
-      ? { key: "abstract", title: "Idea abstract submitted", detail: "The judges will review it in Round 1.", state: "done" }
+      ? { key: "abstract", title: "Idea abstract submitted", detail: abstractOutcome(j.rounds), state: "done" }
       : !t.problem
         ? { key: "abstract", title: "Submit your idea abstract", detail: "After choosing a problem.", state: "upcoming", due: j.roundOneClosesAt ?? undefined }
         : t.isLeader
@@ -144,7 +166,51 @@ export function buildJourney(j: JourneyInput): JourneyStep[] {
   );
 
   steps.push(eventStep);
+  const build = (j.rounds ?? []).filter((r) => r.orderIndex > 1);
+  if (t.paid && build.length) steps.push(buildStep(build, Boolean(j.eliminated)));
   return steps;
+}
+
+function abstractOutcome(rounds: JourneyRound[] | undefined): string {
+  const outcome = rounds?.find((r) => r.orderIndex === 1)?.outcome;
+  if (outcome === "ADVANCED") return "Shortlisted in Round 1. You're through!";
+  if (outcome === "NOT_ADVANCED") return "Not shortlisted in Round 1 this time.";
+  return "The judges will review it in Round 1.";
+}
+
+/** The build rounds on event day: submit while one is open, see when the next opens, then results. */
+function buildStep(build: JourneyRound[], eliminated: boolean): JourneyStep {
+  const cta = (label: string) => ({ href: "/dashboard/submissions", label });
+  if (eliminated) {
+    return { key: "build", title: "Shortlist results", detail: "Your team wasn't shortlisted to continue this time. Thank you for building with us!", state: "done", cta: cta("See your entries") };
+  }
+  const open = build.find((r) => r.phase === "OPEN" && !r.blocker);
+  if (open) {
+    return {
+      key: "build",
+      title: `Submit for ${open.name}`,
+      detail: open.entered ? "Your entry is saved. Keep improving it until the deadline." : "Add your repository, demo, deck or video before the deadline.",
+      state: "current",
+      due: open.closesAt,
+      dueLabel: "Closes",
+      dueWithTime: true,
+      cta: cta(open.entered ? "Update your entry" : "Submit your entry"),
+    };
+  }
+  const next = build.find((r) => r.phase === "UPCOMING" && !r.blocker);
+  if (next) {
+    return { key: "build", title: "Build and submit", detail: `${next.name} is next.`, state: "upcoming", due: next.opensAt, dueLabel: "Opens", dueWithTime: true, cta: cta("See the rounds") };
+  }
+  const held = build.find((r) => r.phase !== "CLOSED" && r.blocker);
+  if (held) return { key: "build", title: "Shortlist results", detail: held.blocker!, state: "done", cta: cta("See your entries") };
+  const entered = build.some((r) => r.entered);
+  return {
+    key: "build",
+    title: entered ? "Entries submitted" : "Build rounds closed",
+    detail: entered ? "The judges are reviewing your work. Results appear on the submissions page." : "The build rounds have closed.",
+    state: "done",
+    cta: cta("See your entries"),
+  };
 }
 
 /** The single thing to do next: the first current step, else the first waiting one, else nothing left. */

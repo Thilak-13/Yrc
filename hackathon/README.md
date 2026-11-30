@@ -4,6 +4,20 @@ The self-contained registration, judging and certificate platform for **YRC Hack
 
 - Architecture and invariants: [`BLUEPRINT.md`](./BLUEPRINT.md)
 - Decisions and schedule: [`../docs/superpowers/specs/2026-11-29-yrc-hackathon-2027-design.md`](../docs/superpowers/specs/2026-11-29-yrc-hackathon-2027-design.md)
+- Who does what, step by step: [`../docs/user-journeys.md`](../docs/user-journeys.md)
+
+## What it does
+
+| Stage | For | Where |
+|---|---|---|
+| Landing, registration, invites, add-on cart, Razorpay, receipts | Teams | `/`, `/dashboard`, `/join/<code>`, `/dashboard/checkout` |
+| Problem statements and the idea abstract (Round 1) | Teams | `/dashboard/problems`, `/dashboard/abstract` |
+| QR pass, gate check-in, meals | Teams, volunteers | `/dashboard/pass`, `/scanner` |
+| Build rounds: repository (checked at the freeze), demo, deck, video and code uploads | Teams | `/dashboard/submissions` |
+| Blind judging with rubric scorepads | Judges, mentors | `/judge` |
+| Shortlisting with normalised scores, result emails | Organisers | `/admin/judging` |
+| Winners, certificates, public verification | Everyone | `/winners`, `/admin/results`, `/verify` |
+| Event setup, people and roles, live numbers, CSV exports | Organisers | `/admin`, `/admin/setup`, `/admin/people` |
 
 ## Local development
 
@@ -33,7 +47,8 @@ Everything below is optional during development. Add it to `.env.local` (or the 
 | GitHub / Google sign-in | `GITHUB_CLIENT_*`, `GOOGLE_CLIENT_*` | Buttons are hidden; email OTP works |
 | Email delivery | `SMTP_*` | Codes printed to the dev console |
 | Payments | `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_*` | Use Razorpay **test** keys (no KYC needed) |
-| File storage | `S3_*` (RustFS) | Upload features disabled |
+| File storage | `S3_*` (RustFS) | Teams submit links; file uploads switch on once set |
+| Repository checks at scale | `GITHUB_TOKEN` | 60 GitHub checks an hour (fine for small events) |
 
 ## Scripts
 

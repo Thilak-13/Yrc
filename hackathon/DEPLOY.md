@@ -21,7 +21,9 @@ Required: `NEXT_PUBLIC_APP_URL` (e.g. `https://hackathon.yrceec.org.in`), `BETTE
 
 Required before registration opens: `SMTP_*` (sign-in codes are emailed; while email isn't working, code requests are refused and the admin dashboard shows a red warning, so check it after deploying), and Razorpay: `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
 
-Optional: `GOOGLE_CLIENT_*`, `GITHUB_CLIENT_*` (their buttons appear once set).
+Required before event day: `S3_*` for submission uploads (see section 6). Without them teams can still submit links (GitHub, Drive, YouTube).
+
+Optional: `GOOGLE_CLIENT_*`, `GITHUB_CLIENT_*` (their buttons appear once set); `GITHUB_TOKEN`, a fine-grained token with public-repository read access, which raises GitHub's limit for repository checks from 60 to 5,000 an hour (worth it above ~50 teams).
 
 **Client IP (sign-in rate limits).** Limits are per visitor IP. Behind Coolify's own proxy the default works. If the domain is proxied through **Cloudflare**, set `CLIENT_IP_HEADERS=cf-connecting-ip`; behind any other chain of proxies, list them in `TRUSTED_PROXIES` (IPs or CIDR ranges). If the IP can't be worked out, Better Auth logs a warning and puts **everyone in one shared limit** (only 15 code emails a minute site-wide), so check the logs for that warning after deploying.
 
@@ -44,6 +46,25 @@ Sign in with an `ADMIN_EMAILS` address to get the admin role. Then:
 ## 5. OAuth callback URLs
 - Google: `https://<your-domain>/api/auth/callback/google`
 - GitHub: `https://<your-domain>/api/auth/callback/github`
+
+## 6. File storage (RustFS)
+Teams upload pitch decks (PDF, 25 MB), demo videos (300 MB) and code archives (100 MB) **straight from the browser to storage** with short-lived signed links, so large files never pass through the app.
+1. Start the bundled RustFS with the compose profile `storage` (or use any S3-compatible service), and give it a public domain in Coolify, e.g. `https://storage.yourdomain.in` → port 9000.
+2. Set `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` (RustFS uses them as its root keys), `S3_ENDPOINT=http://rustfs:9000`, `S3_PUBLIC_ENDPOINT=https://storage.yourdomain.in` and `S3_BUCKET`.
+3. Create the bucket, and allow uploads from the app's domain with this CORS rule (RustFS console, or `aws s3api put-bucket-cors`):
+```json
+{ "CORSRules": [{ "AllowedOrigins": ["https://<your-domain>"], "AllowedMethods": ["PUT", "GET", "HEAD"], "AllowedHeaders": ["*"], "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 3000 }] }
+```
+4. Upload a test deck from **Submissions** while a round is open; the organiser's judge view should show it inline.
+
+Keep the bucket **private**: viewing links are signed and expire after 15 minutes.
+
+## 7. Event day and after
+- **Rounds** open and close on the server clock (Event setup → rounds). Round 1 is the idea abstract; later rounds take a repository, demo, deck, video and notes.
+- **Repository checks**: the worker records each repository's latest commit a couple of minutes after its round closes. Judges review the code at exactly that commit; a commit dated after the deadline is flagged.
+- **Judging** (`/judge`): a round opens for judging when its submissions close. Blind rounds show team codes, never names or colleges.
+- **Shortlist** (`/admin/judging`): rank by average or by normalised score (corrects for harsh or generous judges), choose how many go through, publish. Teams that entered are emailed their result; publishing again with a new cut-off is safe.
+- **Results** (`/admin/results`): add awards, publish them to `/winners` at the closing ceremony, then issue certificates. Each certificate's QR code and code lead to `/verify/<code>`.
 
 ## Backups
 Back up the `pgdata` volume daily (Coolify has scheduled PostgreSQL backups). Orders and receipts live only in this database.

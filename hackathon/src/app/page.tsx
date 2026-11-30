@@ -69,7 +69,7 @@ function SectionTitle({ eyebrow, title, children, dark }: { eyebrow: string; tit
 
 /* ───────────── Hero facts (dates, venue, status, countdown) ───────────── */
 
-type Facts = { venue: string; opensAt: Date; closesAt: Date; startsAt: Date; endsAt: Date };
+type Facts = { venue: string; opensAt: Date; closesAt: Date; startsAt: Date; endsAt: Date; resultsPublished?: boolean };
 
 function statusOf(f: Facts, now: number) {
   if (now < f.opensAt.getTime()) return { live: false, text: `Registration opens ${formatISTDate(f.opensAt)}` };
@@ -105,6 +105,13 @@ function HeroFacts({ f, now }: { f: Facts; now: number | null }) {
           {status.text}
         </p>
       )}
+      {f.resultsPublished && (
+        <p className="hero-rise mt-4 [animation-delay:460ms]">
+          <Link href="/winners" className="btn-gold-premium inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-black" data-testid="winners-link">
+            <Trophy className="size-3.5" aria-hidden /> Results are out: meet the winners <ArrowRight className="size-3.5" aria-hidden />
+          </Link>
+        </p>
+      )}
     </>
   );
 }
@@ -123,7 +130,7 @@ async function loadHeroFacts(): Promise<{ f: Facts; now: number }> {
   await connection(); // request time only: never touch the database during the build
   const e = await getPublicEvent();
   const f: Facts = e
-    ? { venue: e.venue, opensAt: e.registrationOpensAt, closesAt: e.registrationClosesAt, startsAt: e.startsAt, endsAt: e.endsAt }
+    ? { venue: e.venue, opensAt: e.registrationOpensAt, closesAt: e.registrationClosesAt, startsAt: e.startsAt, endsAt: e.endsAt, resultsPublished: Boolean(e.resultsPublishedAt) }
     : BUILT_IN;
   return { f, now: Date.now() };
 }

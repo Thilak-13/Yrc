@@ -48,4 +48,45 @@ describe("participant journey", () => {
     const closed = buildJourney({ ...base, registration: "CLOSED", team });
     expect(closed[1]).toMatchObject({ state: "upcoming", cta: undefined });
   });
+
+  describe("event day", () => {
+    const ready = { ...team, paid: true, problem: { code: "OI-01", title: "Campus" }, abstractLockedAt: new Date("2027-01-10T10:00:00Z") };
+    const round = (orderIndex: number, phase: "UPCOMING" | "OPEN" | "CLOSED", extra: object = {}) => ({
+      orderIndex,
+      name: `Round ${orderIndex}`,
+      opensAt: new Date("2027-01-29T14:30:00Z"),
+      closesAt: new Date("2027-01-29T16:30:00Z"),
+      phase,
+      entered: false,
+      outcome: "PENDING" as const,
+      blocker: null,
+      ...extra,
+    });
+    const at = new Date("2027-01-29T15:00:00Z");
+
+    it("points at the open build round, with its closing time", () => {
+      const rounds = [round(1, "CLOSED", { entered: true, outcome: "ADVANCED" }), round(2, "OPEN"), round(3, "UPCOMING")];
+      const steps = buildJourney({ ...base, team: ready, rounds, now: at });
+      expect(nextStep(steps)).toMatchObject({ key: "build", title: "Submit for Round 2", dueLabel: "Closes", dueWithTime: true, cta: { href: "/dashboard/submissions", label: "Submit your entry" } });
+      expect(steps.find((s) => s.key === "abstract")?.detail).toBe("Shortlisted in Round 1. You're through!");
+      expect(steps.find((s) => s.key === "event")?.state).toBe("done");
+    });
+
+    it("between rounds shows when the next one opens, then that entries are in", () => {
+      const between = buildJourney({ ...base, team: ready, rounds: [round(1, "CLOSED"), round(2, "CLOSED", { entered: true }), round(3, "UPCOMING")], now: at });
+      expect(nextStep(between)).toBeNull();
+      expect(between.at(-1)).toMatchObject({ key: "build", state: "upcoming", dueLabel: "Opens", detail: "Round 3 is next." });
+      const after = buildJourney({ ...base, team: ready, rounds: [round(1, "CLOSED"), round(2, "CLOSED", { entered: true }), round(3, "CLOSED")], now: at });
+      expect(after.at(-1)).toMatchObject({ key: "build", state: "done", title: "Entries submitted" });
+    });
+
+    it("doesn't offer a round the team can't enter, and closes kindly for eliminated teams", () => {
+      const blocked = buildJourney({ ...base, team: ready, rounds: [round(1, "CLOSED"), round(2, "OPEN", { blocker: "Only teams shortlisted in Round 1 can enter Round 2." })], now: at });
+      expect(nextStep(blocked)).toBeNull();
+      expect(blocked.at(-1)).toMatchObject({ title: "Shortlist results", detail: "Only teams shortlisted in Round 1 can enter Round 2." });
+      const out = buildJourney({ ...base, team: ready, rounds: [round(1, "CLOSED", { outcome: "NOT_ADVANCED" }), round(2, "OPEN")], eliminated: true, now: at });
+      expect(out.at(-1)).toMatchObject({ key: "build", state: "done", title: "Shortlist results" });
+      expect(out.find((s) => s.key === "abstract")?.detail).toBe("Not shortlisted in Round 1 this time.");
+    });
+  });
 });

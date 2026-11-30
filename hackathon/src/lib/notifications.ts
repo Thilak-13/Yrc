@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { orders, teamMembers, teams, tracks } from "@/db/schema";
+import { orders, rounds, teamMembers, teams, tracks } from "@/db/schema";
 import { sendReceiptEmail } from "@/lib/billing/receipt-email";
 import { renderEmail } from "@/lib/email-template";
-import { formatEventDates } from "@/lib/event-format";
+import { formatEventDates, formatISTDateTime } from "@/lib/event-format";
 import { getEventSettings } from "@/lib/event-settings";
 import { sendMail } from "@/lib/mailer";
+import { firstName } from "@/lib/names";
 import { getQueue, QUEUES, type EmailJob } from "@/lib/queue";
 
 /**
@@ -14,6 +15,8 @@ import { getQueue, QUEUES, type EmailJob } from "@/lib/queue";
  *   team-invite    → listed teammates who haven't signed in: "you've been added, here's your link"
  *   receipt        → team lead, once paid
  *   team-confirmed → the other members, once paid: "you're registered, here's your pass"
+ *   round-result   → every member of a team that entered a round, when its shortlist is published
+ *   certificate    → each recipient, when organisers issue certificates
  * Jobs go through the BullMQ email queue (retried by the worker) or, without Valkey, are sent inline.
  */
 
@@ -27,6 +30,10 @@ export async function sendEmailJob(job: EmailJob) {
       return sendTeamInvites(job.teamId, job.memberIds);
     case "team-confirmed":
       return sendTeamConfirmed(job.orderId);
+    case "round-result":
+      return sendRoundResult(job.roundId, job.teamId, job.advanced);
+    case "certificate":
+      return sendCertificateEmail(job.certificateId);
   }
 }
 
@@ -115,4 +122,67 @@ export async function sendTeamConfirmed(orderId: string) {
     });
     await sendMail({ to: m.email, subject: `You're registered — ${t.team.name} · YRC Hackathon 2027`, text, html });
   }
+}
+
+/** A round's result, to every member: through to the next round (or the finale), or a thank-you. */
+export async function sendRoundResult(roundId: string, teamId: string, advanced: boolean) {
+  const [round] = await db.select().from(rounds).where(eq(rounds.id, roundId));
+  const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
+  if (!round || !team) return;
+  const [next] = await db
+    .select()
+    .from(rounds)
+    .where(and(eq(rounds.trackId, round.trackId), gt(rounds.orderIndex, round.orderIndex)))
+    .orderBy(asc(rounds.orderIndex))
+    .limit(1);
+  const members = await db.select().from(teamMembers).where(eq(teamMembers.teamId, teamId));
+  for (const m of members) {
+    const email = advanced
+      ? renderEmail({
+          preheader: next ? `You're through to ${next.name}.` : "You're in the grand finale.",
+          heading: next ? `${team.name} is through to ${next.name}!` : `${team.name} is a finalist!`,
+          paragraphs: [
+            `Congratulations: the judges shortlisted your team in ${round.name}.`,
+            next
+              ? `${next.name} opens ${formatISTDateTime(next.opensAt)} IST and closes ${formatISTDateTime(next.closesAt)} IST. Anyone on the team can submit from the Submissions page.`
+              : "You'll pitch live at the grand finale. The organisers will share your slot on the day.",
+          ],
+          cta: { label: next ? "Open Submissions" : "Open your dashboard", url: `${appUrl()}${next ? "/dashboard/submissions" : "/dashboard"}` },
+          footnote: `Team ${team.teamCode}. Sign in with ${m.email}.`,
+        })
+      : renderEmail({
+          preheader: `Your ${round.name} result.`,
+          heading: "Thank you for building with us",
+          paragraphs: [
+            `${team.name} wasn't shortlisted in ${round.name} this time. Thank you for the work your team put in.`,
+            "Your entries stay on your Submissions page, and we hope to see you at the next YRC event.",
+          ],
+          cta: { label: "See your entries", url: `${appUrl()}/dashboard/submissions` },
+          footnote: `Team ${team.teamCode}.`,
+        });
+    const subject = advanced ? (next ? `You're through to ${next.name} · YRC Hackathon 2027` : "You're a finalist · YRC Hackathon 2027") : `Your ${round.name} result · YRC Hackathon 2027`;
+    await sendMail({ to: m.email, subject, ...email });
+  }
+}
+
+/** "Your certificate is ready", with the PDF and its public verification page. */
+export async function sendCertificateEmail(certificateId: string) {
+  const { CATEGORY_TITLE, certificateRecipient } = await import("@/lib/results/certificates");
+  const found = await certificateRecipient(certificateId);
+  if (!found?.email || found.cert.revokedAt) return;
+  const { cert } = found;
+  const title = CATEGORY_TITLE[cert.category];
+  const { html, text } = renderEmail({
+    preheader: `Your ${title.toLowerCase()} from YRC Hackathon 2027 is ready.`,
+    heading: `Your certificate is ready, ${firstName(cert.recipientName)}`,
+    paragraphs: [
+      cert.category === "WINNER" && cert.awardTitle
+        ? `Congratulations on ${cert.awardTitle} at YRC Hackathon 2027. Your ${title.toLowerCase()} is ready to download.`
+        : `Thank you for being part of YRC Hackathon 2027. Your ${title.toLowerCase()} is ready to download.`,
+      `Anyone can confirm it's genuine at ${appUrl()}/verify/${cert.certCode} (code ${cert.certCode}).`,
+    ],
+    cta: { label: "Download certificate", url: `${appUrl()}/api/certificates/${cert.certCode}` },
+    footnote: "You can also add it to your LinkedIn profile from your dashboard.",
+  });
+  await sendMail({ to: found.email, subject: `Your certificate · YRC Hackathon 2027`, text, html });
 }
