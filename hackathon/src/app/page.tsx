@@ -262,7 +262,7 @@ const HOW = [
   { icon: Rocket, title: "Build for 24 hours", text: "Show your QR pass at the gate, build overnight, and pitch at the finale." },
 ];
 
-const MARQUEE = ["24-hour build", "Health & humanitarian tech", "Open innovation", "Mentors on campus", "Meals through the night", "Certificates for everyone", "Prizes to be announced"];
+const MARQUEE = ["24-hour build", "Health & humanitarian tech", "Open innovation", "Mentors on campus", "Meals through the night", "Judged in three rounds", "Prizes to be announced"];
 
 const PODIUM = ["from-[#fff4c2] via-[#ebd86e] to-[#c9a227]", "from-[#f4f4f5] via-[#d4d4d8] to-[#a1a1aa]", "from-[#f6d7b5] via-[#d29a63] to-[#9a5b2c]"];
 
@@ -312,7 +312,7 @@ export default function Home() {
                 ["24 hrs", "Non-stop building"],
                 ["2 tracks", "Health & open innovation"],
                 ["On campus", "EEC, Ramapuram"],
-                ["Certificates", "For every participant"],
+                ["3 rounds", "Idea · prototype · final"],
               ].map(([v, l]) => (
                 <div key={l} className="px-2 py-6 text-center">
                   <dt className="text-gold-gradient text-xl font-extrabold sm:text-2xl">{v}</dt>

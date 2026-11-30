@@ -70,6 +70,9 @@ The YRC website stays the main site. The hackathon gets its own self-contained p
 - The registration close date, fees, tracks, team sizes, add-ons, GST % and problem statements are **placeholders until the organisers supply them**. The pricing engine reads them from the database, so changing them is data entry, not code.
 - The 24-hour format means midnight-snack and overnight-boarding add-ons are seeded by default.
 
+**Scope decisions from the organisers**
+- *Certificates are not offered* (decided 30 Nov 2026). Stage 7 is the awards and the public winners page only; the blueprint's certificate tables, PDFs and `/verify` were removed.
+
 **Accepted exceptions to the invariants**
 - Razorpay's `checkout.js` must load from Razorpay's own servers.
 - Google and GitHub sign-in briefly redirect to the provider and back.

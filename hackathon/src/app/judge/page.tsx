@@ -6,15 +6,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth-guard";
 import { formatISTDateTime, formatISTWindow } from "@/lib/event-format";
 import { getJudgeRounds, type JudgeRound } from "@/lib/judging/judging";
-import { certificatesForUser } from "@/lib/results/certificates";
-import { CertificatesCard } from "@/components/results/certificates-card";
 import { firstName } from "@/lib/names";
 import { JUDGE_ROLES, normaliseRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
 /** Request-time loader (not a component), so reading the clock here is fine. */
 async function loadJudgeHome(judgeId: string) {
-  return Promise.all([getJudgeRounds(judgeId, new Date()), certificatesForUser(judgeId)]);
+  return getJudgeRounds(judgeId, new Date());
 }
 
 function RoundCard({ round, canScore }: { round: JudgeRound; canScore: boolean }) {
@@ -75,7 +73,7 @@ async function JudgeHome() {
   const session = await requireRole(JUDGE_ROLES);
   const role = normaliseRole(session.user.role);
   const canScore = role === "JUDGE" || role === "ADMIN";
-  const [rounds, certs] = await loadJudgeHome(session.user.id);
+  const rounds = await loadJudgeHome(session.user.id);
   const open = rounds.filter((r) => r.judgingOpen && r.entries > 0);
   const left = open.reduce((n, r) => n + (r.entries - r.scoredByMe), 0);
   const tracks = [...new Set(rounds.map((r) => r.trackName))];
@@ -110,8 +108,6 @@ async function JudgeHome() {
         In blind rounds you see a team code, its problem statement and its work, never names or colleges. Score each criterion on the rubric; the
         weighted total is worked out for you, and organisers can correct for harsh or generous marking when shortlisting.
       </p>
-
-      <CertificatesCard certs={certs} />
 
       {tracks.map((track) => (
         <section key={track} className="grid gap-3" aria-labelledby={`track-${track}`}>

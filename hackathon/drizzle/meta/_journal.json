@@ -29,6 +29,13 @@
       "when": 1796005946470,
       "tag": "0003_judging_and_results",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796024606437,
+      "tag": "0004_drop_certificates_add_judging_indexes",
+      "breakpoints": true
     }
   ]
 }

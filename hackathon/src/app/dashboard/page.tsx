@@ -17,8 +17,6 @@ import { formatEventDates, formatISTDate } from "@/lib/event-format";
 import { getEventSettings, registrationState } from "@/lib/event-settings";
 import { getUserAndTeam } from "@/lib/session-user";
 import { getTeamRounds } from "@/lib/submissions/submissions";
-import { certificatesForUser } from "@/lib/results/certificates";
-import { CertificatesCard } from "@/components/results/certificates-card";
 import { buildJourney, nextStep } from "@/lib/teams/journey";
 import { cn } from "@/lib/utils";
 
@@ -51,14 +49,13 @@ async function loadDashboard() {
   const [latestOrder] = team ? await db.select().from(orders).where(eq(orders.teamId, team.id)).orderBy(desc(orders.createdAt)).limit(1) : [];
   const now = Date.now();
   const teamRounds = team ? await getTeamRounds(team, new Date(now)) : [];
-  const certs = await certificatesForUser(user.id);
   const teamAwards = team && settings.resultsPublishedAt ? (await db.select({ title: awards.title }).from(awards).where(eq(awards.teamId, team.id))).map((a) => a.title) : [];
-  return { user, team, settings, roundOneClosesAt: roundOne?.closesAt ?? null, problem: problem ?? null, latestOrder, teamRounds, certs, teamAwards, now };
+  return { user, team, settings, roundOneClosesAt: roundOne?.closesAt ?? null, problem: problem ?? null, latestOrder, teamRounds, teamAwards, now };
 }
 
 async function DashboardContent(props: PageProps<"/dashboard">) {
   const { error, paid } = await props.searchParams;
-  const { user, team, settings, roundOneClosesAt, problem, latestOrder, teamRounds, certs, teamAwards, now } = await loadDashboard();
+  const { user, team, settings, roundOneClosesAt, problem, latestOrder, teamRounds, teamAwards, now } = await loadDashboard();
   const regState = registrationState(settings);
   const eventDates = formatEventDates(settings.startsAt, settings.endsAt);
   const isLeader = team?.leaderId === user.id;
@@ -93,11 +90,11 @@ async function DashboardContent(props: PageProps<"/dashboard">) {
     next || !team
       ? null
       : teamAwards.length
-        ? { kind: "winner", teamName: team.name, awards: teamAwards, hasCertificates: certs.length > 0 }
+        ? { kind: "winner", teamName: team.name, awards: teamAwards }
         : team.stageStatus === "ELIMINATED"
           ? { kind: "out", teamName: team.name, resultsOut: Boolean(settings.resultsPublishedAt) }
           : settings.resultsPublishedAt
-            ? { kind: "wrap", hasCertificates: certs.length > 0 }
+            ? { kind: "wrap" }
             : null;
   const paidOrder = latestOrder?.status === "PAID" ? latestOrder : null;
 
@@ -134,7 +131,6 @@ async function DashboardContent(props: PageProps<"/dashboard">) {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid content-start gap-6">
-          <CertificatesCard certs={certs} />
           {team ? (
             <section className="card-premium hairline-top overflow-hidden p-5 sm:p-6" data-testid="team-card">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

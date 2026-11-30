@@ -7,7 +7,6 @@ import { renderEmail } from "@/lib/email-template";
 import { formatEventDates, formatISTDateTime } from "@/lib/event-format";
 import { getEventSettings } from "@/lib/event-settings";
 import { sendMail } from "@/lib/mailer";
-import { firstName } from "@/lib/names";
 import { getQueue, QUEUES, type EmailJob } from "@/lib/queue";
 
 /**
@@ -16,7 +15,6 @@ import { getQueue, QUEUES, type EmailJob } from "@/lib/queue";
  *   receipt        → team lead, once paid
  *   team-confirmed → the other members, once paid: "you're registered, here's your pass"
  *   round-result   → every member of a team that entered a round, when its shortlist is published
- *   certificate    → each recipient, when organisers issue certificates
  * Jobs go through the BullMQ email queue (retried by the worker) or, without Valkey, are sent inline.
  */
 
@@ -32,8 +30,6 @@ export async function sendEmailJob(job: EmailJob) {
       return sendTeamConfirmed(job.orderId);
     case "round-result":
       return sendRoundResult(job.roundId, job.teamId, job.advanced);
-    case "certificate":
-      return sendCertificateEmail(job.certificateId);
   }
 }
 
@@ -163,26 +159,4 @@ export async function sendRoundResult(roundId: string, teamId: string, advanced:
     const subject = advanced ? (next ? `You're through to ${next.name} · YRC Hackathon 2027` : "You're a finalist · YRC Hackathon 2027") : `Your ${round.name} result · YRC Hackathon 2027`;
     await sendMail({ to: m.email, subject, ...email });
   }
-}
-
-/** "Your certificate is ready", with the PDF and its public verification page. */
-export async function sendCertificateEmail(certificateId: string) {
-  const { CATEGORY_TITLE, certificateRecipient } = await import("@/lib/results/certificates");
-  const found = await certificateRecipient(certificateId);
-  if (!found?.email || found.cert.revokedAt) return;
-  const { cert } = found;
-  const title = CATEGORY_TITLE[cert.category];
-  const { html, text } = renderEmail({
-    preheader: `Your ${title.toLowerCase()} from YRC Hackathon 2027 is ready.`,
-    heading: `Your certificate is ready, ${firstName(cert.recipientName)}`,
-    paragraphs: [
-      cert.category === "WINNER" && cert.awardTitle
-        ? `Congratulations on ${cert.awardTitle} at YRC Hackathon 2027. Your ${title.toLowerCase()} is ready to download.`
-        : `Thank you for being part of YRC Hackathon 2027. Your ${title.toLowerCase()} is ready to download.`,
-      `Anyone can confirm it's genuine at ${appUrl()}/verify/${cert.certCode} (code ${cert.certCode}).`,
-    ],
-    cta: { label: "Download certificate", url: `${appUrl()}/api/certificates/${cert.certCode}` },
-    footnote: "You can also add it to your LinkedIn profile from your dashboard.",
-  });
-  await sendMail({ to: found.email, subject: `Your certificate · YRC Hackathon 2027`, text, html });
 }

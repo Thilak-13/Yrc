@@ -97,7 +97,7 @@ services:
       retries: 20
     restart: unless-stopped
 
-  # Object storage for Phase 5 uploads (decks, videos, code ZIPs, certificates).
+  # Object storage for Phase 5 uploads (decks, videos, code ZIPs).
   # Not started by default: `docker compose --profile storage up -d`
   rustfs:
     image: rustfs/rustfs:1.0.7

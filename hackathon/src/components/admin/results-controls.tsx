@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Award, EyeOff, Megaphone, ScrollText, Trash2 } from "lucide-react";
-import { addAwardAction, issueCertificatesAction, removeAwardAction, setResultsPublishedAction } from "@/app/admin/results/actions";
+import { Award, EyeOff, Megaphone, Trash2 } from "lucide-react";
+import { addAwardAction, removeAwardAction, setResultsPublishedAction } from "@/app/admin/results/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { selectClass } from "@/components/team/fields";
@@ -134,49 +134,5 @@ export function PublishResultsButton({ published, awards }: { published: boolean
       {published ? <EyeOff className="size-4" aria-hidden /> : <Megaphone className="size-4" aria-hidden />}
       {pending ? "Saving…" : confirming ? (published ? "Confirm: hide results" : "Confirm: publish results") : published ? "Hide results" : "Publish results"}
     </Button>
-  );
-}
-
-export function IssueCertificatesForm({ checkedIn }: { checkedIn: number }) {
-  const router = useRouter();
-  const [participation, setParticipation] = useState<"checked-in" | "all-paid">(checkedIn > 0 ? "checked-in" : "all-paid");
-  const [notify, setNotify] = useState(true);
-  const [pending, startTransition] = useTransition();
-  return (
-    <div className="grid gap-4" data-testid="issue-form">
-      <fieldset className="grid gap-2 text-sm">
-        <legend className="mb-1 font-semibold text-yrc-ink">Participation certificates go to</legend>
-        <label className="inline-flex items-center gap-2">
-          <input type="radio" name="participation" checked={participation === "checked-in"} onChange={() => setParticipation("checked-in")} className="size-4 accent-yrc-maroon" />
-          Everyone who checked in at the gate <span className="text-muted-foreground">({checkedIn})</span>
-        </label>
-        <label className="inline-flex items-center gap-2">
-          <input type="radio" name="participation" checked={participation === "all-paid"} onChange={() => setParticipation("all-paid")} className="size-4 accent-yrc-maroon" />
-          Every member of a paid team
-        </label>
-      </fieldset>
-      <label className="inline-flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="size-4 accent-yrc-maroon" />
-        Email each new certificate to its recipient
-      </label>
-      <p className="text-xs text-muted-foreground">Finalist, winner, judge and mentor certificates are included. Running this again only adds what&apos;s missing.</p>
-      <Button
-        type="button"
-        size="lg"
-        className="h-11 w-fit gap-2 rounded-xl px-5 font-bold"
-        disabled={pending}
-        data-testid="issue-certificates"
-        onClick={() =>
-          startTransition(async () => {
-            const res = await issueCertificatesAction({ participation, notify });
-            if (!res.ok) return void toast.error(res.error);
-            toast.success(res.result.created ? `Issued ${res.result.created} new certificates.` : "Everyone already has their certificates.");
-            router.refresh();
-          })
-        }
-      >
-        <ScrollText className="size-4" aria-hidden /> {pending ? "Issuing…" : "Issue certificates"}
-      </Button>
-    </div>
   );
 }

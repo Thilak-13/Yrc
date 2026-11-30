@@ -64,7 +64,7 @@ Keep the bucket **private**: viewing links are signed and expire after 15 minute
 - **Repository checks**: the worker records each repository's latest commit a couple of minutes after its round closes. Judges review the code at exactly that commit; a commit dated after the deadline is flagged.
 - **Judging** (`/judge`): a round opens for judging when its submissions close. Blind rounds show team codes, never names or colleges.
 - **Shortlist** (`/admin/judging`): rank by average or by normalised score (corrects for harsh or generous judges), choose how many go through, publish. Teams that entered are emailed their result; publishing again with a new cut-off is safe.
-- **Results** (`/admin/results`): add awards, publish them to `/winners` at the closing ceremony, then issue certificates. Each certificate's QR code and code lead to `/verify/<code>`.
+- **Results** (`/admin/results`): add awards and publish them to `/winners` at the closing ceremony. Hiding them again is one click.
 
 ## Backups
 Back up the `pgdata` volume daily (Coolify has scheduled PostgreSQL backups). Orders and receipts live only in this database.

@@ -1,6 +1,6 @@
 # YRC Hackathon 2027 — Platform
 
-The self-contained registration, judging and certificate platform for **YRC Hackathon 2027** (29–30 Jan 2027), a flagship event of the Youth Red Cross, Easwari Engineering College. The main YRC website lives at the repository root; this app is deployed separately and linked from it.
+The self-contained registration, submission and judging platform for **YRC Hackathon 2027** (29–30 Jan 2027), a flagship event of the Youth Red Cross, Easwari Engineering College. The main YRC website lives at the repository root; this app is deployed separately and linked from it.
 
 - Architecture and invariants: [`BLUEPRINT.md`](./BLUEPRINT.md)
 - Decisions and schedule: [`../docs/superpowers/specs/2026-11-29-yrc-hackathon-2027-design.md`](../docs/superpowers/specs/2026-11-29-yrc-hackathon-2027-design.md)
@@ -16,7 +16,7 @@ The self-contained registration, judging and certificate platform for **YRC Hack
 | Build rounds: repository (checked at the freeze), demo, deck, video and code uploads | Teams | `/dashboard/submissions` |
 | Blind judging with rubric scorepads | Judges, mentors | `/judge` |
 | Shortlisting with normalised scores, result emails | Organisers | `/admin/judging` |
-| Winners, certificates, public verification | Everyone | `/winners`, `/admin/results`, `/verify` |
+| Awards and the public winners page | Organisers, everyone | `/admin/results`, `/winners` |
 | Event setup, people and roles, live numbers, CSV exports | Organisers | `/admin`, `/admin/setup`, `/admin/people` |
 
 ## Local development

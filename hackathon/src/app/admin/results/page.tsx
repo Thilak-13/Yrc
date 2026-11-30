@@ -1,32 +1,23 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { and, eq, isNotNull } from "drizzle-orm";
 import { ExternalLink, Trophy } from "lucide-react";
 import { db } from "@/db";
-import { entitlements, eventSettings } from "@/db/schema";
-import { AwardForm, IssueCertificatesForm, PublishResultsButton, RemoveAwardButton } from "@/components/admin/results-controls";
+import { eventSettings } from "@/db/schema";
+import { AwardForm, PublishResultsButton, RemoveAwardButton } from "@/components/admin/results-controls";
 import { AdminSkeleton } from "@/components/page-skeleton";
 import { formatISTDateTime } from "@/lib/event-format";
 import { AWARD_SUGGESTIONS, awardCandidates, listAwards } from "@/lib/results/awards";
-import { CATEGORY_LABEL, certificateCounts, type CertificateCategory } from "@/lib/results/certificates";
 import { cn } from "@/lib/utils";
 
 async function load() {
   await connection();
-  const [awardRows, teams, counts, [settings], checkedIn] = await Promise.all([
-    listAwards(),
-    awardCandidates(),
-    certificateCounts(),
-    db.select({ publishedAt: eventSettings.resultsPublishedAt }).from(eventSettings),
-    db.$count(entitlements, and(eq(entitlements.entitlementType, "GATE_CHECKIN"), isNotNull(entitlements.redeemedAt))),
-  ]);
-  return { awardRows, teams, counts, publishedAt: settings?.publishedAt ?? null, checkedIn };
+  const [awardRows, teams, [settings]] = await Promise.all([listAwards(), awardCandidates(), db.select({ publishedAt: eventSettings.resultsPublishedAt }).from(eventSettings)]);
+  return { awardRows, teams, publishedAt: settings?.publishedAt ?? null };
 }
 
 async function Results() {
-  const { awardRows, teams, counts, publishedAt, checkedIn } = await load();
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const { awardRows, teams, publishedAt } = await load();
   const nextRank = (awardRows.at(-1)?.rank ?? 0) + 1;
   return (
     <div className="grid gap-6">
@@ -63,7 +54,7 @@ async function Results() {
           </h2>
           <p className="text-sm text-muted-foreground">The first three in order sit on the podium. Finalists are listed first.</p>
         </div>
-        {awardRows.length > 0 && (
+        {awardRows.length > 0 ? (
           <ol className="divide-y divide-black/5 rounded-2xl ring-1 ring-black/5" data-testid="awards">
             {awardRows.map((a) => (
               <li key={a.id} className="flex items-center gap-4 px-4 py-3">
@@ -79,32 +70,10 @@ async function Results() {
               </li>
             ))}
           </ol>
+        ) : (
+          <p className="rounded-2xl bg-secondary/50 px-4 py-6 text-center text-sm text-muted-foreground">No awards yet. Add the first one below.</p>
         )}
         <AwardForm teams={teams} suggestions={AWARD_SUGGESTIONS} nextRank={nextRank} />
-      </section>
-
-      <section className="card-premium grid gap-5 p-5 sm:p-6" aria-labelledby="certs-title">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-          <h2 id="certs-title" className="text-lg font-extrabold text-yrc-ink">
-            Certificates
-          </h2>
-          <Link href="/verify" target="_blank" className="text-sm font-bold text-yrc-crimson hover:underline">
-            Public verification page
-          </Link>
-        </div>
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-6" data-testid="certificate-counts">
-          {(["PARTICIPATION", "FINALIST", "WINNER", "JUDGE", "MENTOR"] as CertificateCategory[]).map((c) => (
-            <div key={c} className="rounded-2xl bg-secondary/50 px-4 py-3">
-              <dt className="text-xs font-semibold text-muted-foreground">{CATEGORY_LABEL[c]}</dt>
-              <dd className="text-2xl font-black tabular-nums text-yrc-ink">{counts[c]}</dd>
-            </div>
-          ))}
-          <div className="rounded-2xl bg-yrc-maroon px-4 py-3 text-white">
-            <dt className="text-xs font-semibold text-white/80">Total</dt>
-            <dd className="text-2xl font-black tabular-nums">{total}</dd>
-          </div>
-        </dl>
-        <IssueCertificatesForm checkedIn={checkedIn} />
       </section>
     </div>
   );

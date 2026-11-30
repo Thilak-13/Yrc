@@ -18,7 +18,7 @@ const PAGES: Record<string, { title: string; description?: string }> = {
   "/dashboard/abstract": { title: "Idea abstract", description: "Tell the judges what you plan to build." },
   "/dashboard/submissions": { title: "Submissions", description: "Every round, its deadline and your team's entry." },
   "/judge": { title: "Judging", description: "Score entries round by round. Blind rounds hide who's who." },
-  "/admin/results": { title: "Results & certificates", description: "Announce the winners and issue verifiable certificates." },
+  "/admin/results": { title: "Results", description: "Choose the awards and announce the winners." },
   "/admin/judging": { title: "Shortlist", description: "Rank each round's entries, correct for harsh or generous judges, and choose who goes through." },
   "/dashboard/pass": { title: "My pass", description: "Show this QR code at the gate and the food counter." },
   "/admin/setup": { title: "Event setup", description: "Dates, tracks, fees, add-ons, problem statements and rounds." },

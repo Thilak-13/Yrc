@@ -7,8 +7,7 @@ export type EmailJob =
   | { kind: "receipt"; orderId: string }
   | { kind: "team-invite"; teamId: string; memberIds: string[] }
   | { kind: "team-confirmed"; orderId: string }
-  | { kind: "round-result"; roundId: string; teamId: string; advanced: boolean }
-  | { kind: "certificate"; certificateId: string };
+  | { kind: "round-result"; roundId: string; teamId: string; advanced: boolean };
 
 /** BullMQ needs its own connection settings (no per-request retry limit). */
 export function queueConnection() {

@@ -63,9 +63,9 @@ export function NextUpCard({ step, now, allDoneText }: { step: JourneyStep | nul
 }
 
 export type JourneyEnd =
-  | { kind: "winner"; teamName: string; awards: string[]; hasCertificates: boolean }
+  | { kind: "winner"; teamName: string; awards: string[] }
   | { kind: "out"; teamName: string; resultsOut: boolean }
-  | { kind: "wrap"; hasCertificates: boolean };
+  | { kind: "wrap" };
 
 /** Replaces "Next up" once there's nothing left to do: a win, a kind goodbye, or the wrap-up. */
 export function JourneyEndCard({ end }: { end: JourneyEnd }) {
@@ -76,7 +76,7 @@ export function JourneyEndCard({ end }: { end: JourneyEnd }) {
       ? {
           eyebrow: "Congratulations",
           title: end.awards.length === 1 ? `${end.awards[0]}: ${end.teamName}` : `${end.teamName} won ${end.awards.length} awards`,
-          text: `${end.awards.length > 1 ? `${end.awards.join(" and ")}. ` : ""}Well earned. ${end.hasCertificates ? "Your certificates are below, ready to download and share." : "Your certificates will appear here soon."}`,
+          text: `${end.awards.length > 1 ? `${end.awards.join(" and ")}. ` : ""}Well earned, and thank you for building with us.`,
           Icon: Trophy,
           tone: "from-yrc-crimson via-yrc-maroon to-yrc-ink",
         }
@@ -91,7 +91,7 @@ export function JourneyEndCard({ end }: { end: JourneyEnd }) {
         : {
             eyebrow: "That's a wrap",
             title: "Thank you for an incredible 24 hours",
-            text: `The results are out. ${end.hasCertificates ? "Your certificates are below." : "Your certificates will appear here soon."}`,
+            text: "The results are out. Thank you for building with us, and see you at the next YRC event.",
             Icon: PartyPopper,
             tone: "from-yrc-crimson via-yrc-maroon to-yrc-ink",
           };

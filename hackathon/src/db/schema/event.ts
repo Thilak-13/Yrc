@@ -43,13 +43,6 @@ export const entitlementTypeEnum = pgEnum("entitlement_type", [
   "BOARDING",
   "MERCH",
 ]);
-export const certificateCategoryEnum = pgEnum("certificate_category", [
-  "PARTICIPATION",
-  "FINALIST",
-  "WINNER",
-  "MENTOR",
-  "JUDGE",
-]);
 /** Outcome of checking a submission's GitHub repository (src/lib/submissions/github.ts). */
 export const repoCheckStatusEnum = pgEnum("repo_check_status", ["FOUND", "VERIFIED", "LATE_COMMITS", "NOT_FOUND", "UNREACHABLE"]);
 
@@ -384,7 +377,7 @@ export const submissions = pgTable(
     submittedAt: tz("submitted_at").notNull().defaultNow(),
     ...timestamps,
   },
-  (t) => [unique("submissions_team_round_unique").on(t.teamId, t.roundId)],
+  (t) => [unique("submissions_team_round_unique").on(t.teamId, t.roundId), index("submissions_round_id_idx").on(t.roundId)],
 );
 
 export const evaluations = pgTable(
@@ -412,6 +405,7 @@ export const evaluations = pgTable(
   (t) => [
     unique("evaluations_round_team_judge_unique").on(t.roundId, t.teamId, t.judgeUserId),
     index("evaluations_round_team_idx").on(t.roundId, t.teamId),
+    index("evaluations_judge_idx").on(t.judgeUserId),
   ],
 );
 
@@ -432,36 +426,6 @@ export const awards = pgTable(
     ...timestamps,
   },
   (t) => [unique("awards_team_title_unique").on(t.teamId, t.title), check("awards_rank_positive", sql`${t.rank} > 0`)],
-);
-
-/* ─────────────────────── Certificates ─────────────────────── */
-
-export const certificates = pgTable(
-  "certificates",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    /** Public verification code for /verify/[certCode] */
-    certCode: text("cert_code").notNull().unique(),
-    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
-    teamId: uuid("team_id").references(() => teams.id, { onDelete: "set null" }),
-    /** Participant certificates belong to a team member (who may never have signed in). */
-    teamMemberId: uuid("team_member_id").references(() => teamMembers.id, { onDelete: "set null" }),
-    /** Snapshot so verification survives the post-event PII purge. */
-    recipientName: text("recipient_name").notNull(),
-    category: certificateCategoryEnum("category").notNull(),
-    awardTitle: text("award_title"),
-    pdfKey: text("pdf_key"),
-    issuedAt: tz("issued_at").notNull().defaultNow(),
-    revokedAt: tz("revoked_at"),
-  },
-  (t) => [
-    index("certificates_user_id_idx").on(t.userId),
-    // Issuing again never duplicates: one per member, category and award; one per staff member and category.
-    uniqueIndex("certificates_member_unique")
-      .on(t.teamMemberId, t.category, sql`coalesce(award_title, '')`)
-      .where(sql`team_member_id is not null`),
-    uniqueIndex("certificates_staff_unique").on(t.userId, t.category).where(sql`team_member_id is null and user_id is not null`),
-  ],
 );
 
 /* ─────────────────────── Relations ─────────────────────── */
@@ -533,12 +497,6 @@ export const evaluationsRelations = relations(evaluations, ({ one }) => ({
   round: one(rounds, { fields: [evaluations.roundId], references: [rounds.id] }),
   team: one(teams, { fields: [evaluations.teamId], references: [teams.id] }),
   judge: one(user, { fields: [evaluations.judgeUserId], references: [user.id] }),
-}));
-
-export const certificatesRelations = relations(certificates, ({ one }) => ({
-  user: one(user, { fields: [certificates.userId], references: [user.id] }),
-  team: one(teams, { fields: [certificates.teamId], references: [teams.id] }),
-  teamMember: one(teamMembers, { fields: [certificates.teamMemberId], references: [teamMembers.id] }),
 }));
 
 export const awardsRelations = relations(awards, ({ one }) => ({

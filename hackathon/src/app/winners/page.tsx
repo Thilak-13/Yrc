@@ -126,15 +126,8 @@ async function Results() {
         </section>
       )}
 
-      <p className="flex flex-wrap items-center justify-center gap-2 text-center text-sm text-muted-foreground">
-        <ShieldCheck className="size-4 shrink-0 text-yrc-crimson" aria-hidden />
-        <span>
-          Results published {formatISTDate(results.publishedAt)}. Every certificate can be checked on the{" "}
-          <Link href="/verify" className="font-bold text-yrc-crimson hover:underline">
-            verification page
-          </Link>
-          .
-        </span>
+      <p className="flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+        <ShieldCheck className="size-4 shrink-0 text-yrc-crimson" aria-hidden /> Results published {formatISTDate(results.publishedAt)}.
       </p>
     </div>
   );
