@@ -1,18 +1,31 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarDays, CreditCard, QrCode, UserPlus } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { LoginForm } from "./login-form";
+import { buttonVariants } from "@/components/ui/button";
 import { enabledSocialProviders } from "@/lib/auth";
 import { getServerSession } from "@/lib/auth-guard";
 import { safeNext } from "@/lib/safe-next";
-import { isLocalDemo } from "@/lib/demo";
+import { isLayoutPreview, isLocalDemo } from "@/lib/demo";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 async function LoginContent({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
   const nextPath = safeNext((await searchParams).next);
+  if (isLayoutPreview()) {
+    return (
+      <section className="card-premium grid w-full max-w-md gap-4 p-6 sm:p-8" aria-labelledby="demo-title">
+        <h2 id="demo-title" className="text-2xl font-extrabold text-yrc-ink">Try the participant dashboard</h2>
+        <p className="text-sm text-muted-foreground">Use a fictional team to preview the dashboard. No email code is needed.</p>
+        <Link href="/demo" className={buttonVariants({ size: "lg", className: "min-h-11" })}>
+          Sign in as demo participant
+        </Link>
+      </section>
+    );
+  }
   if (await getServerSession()) redirect(nextPath);
   return (
     <div className="w-full max-w-md space-y-4">
