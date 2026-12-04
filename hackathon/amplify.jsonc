@@ -1,0 +1,13 @@
+{
+  "name": "yrc-hackathon",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npx --yes pnpm@10.28.0 install --frozen-lockfile",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify",
+    "root_directory": "hackathon"
+  }
+}
