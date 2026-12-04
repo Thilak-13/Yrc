@@ -117,7 +117,7 @@ export function SiteFooter() {
       </div>
       <div className="relative border-t border-white/10">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>© 2026 Youth Red Cross, Easwari Engineering College.</p>
+          <p>© 2026 Youth Red Cross, Easwari Engineering College. · <Link href="/finale" className="underline">Live finale</Link></p>
           <a href={YRC_SITE_URL} className="font-semibold text-white/80 hover:text-yrc-gold">
             ← Back to the YRC website
           </a>

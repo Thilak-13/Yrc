@@ -28,6 +28,7 @@ import { getPublicEvent, getPublicSchedule, getPublicTracks } from "@/lib/landin
 import { CONTACT_EMAIL, FAQS, PRIZES } from "@/lib/landing-content";
 import { EVENT } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { isLocalDemo } from "@/lib/demo";
 
 const REGISTER_HREF = "/login?next=/dashboard";
 
@@ -415,7 +416,7 @@ export default function Home() {
           <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
             <Reveal>
               <SectionTitle dark eyebrow="Prizes" title="Worth staying up for">
-                The prize pool will be announced soon.
+                {isLocalDemo() ? "Sample awards for testing — no real prize commitment." : "The prize pool will be announced soon."}
               </SectionTitle>
             </Reveal>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -6,19 +6,22 @@ import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { LoginForm } from "./login-form";
 import { enabledSocialProviders } from "@/lib/auth";
 import { getServerSession } from "@/lib/auth-guard";
+import { safeNext } from "@/lib/safe-next";
+import { isLocalDemo } from "@/lib/demo";
 
 export const metadata: Metadata = { title: "Sign in" };
-
-function safeNext(next: string | string[] | undefined) {
-  const value = Array.isArray(next) ? next[0] : next;
-  // Only same-site relative paths, to prevent open redirects.
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/onboarding";
-}
 
 async function LoginContent({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
   const nextPath = safeNext((await searchParams).next);
   if (await getServerSession()) redirect(nextPath);
-  return <LoginForm providers={enabledSocialProviders()} nextPath={nextPath} />;
+  return (
+    <div className="w-full max-w-md space-y-4">
+      {isLocalDemo() && <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+        Demo accounts: <strong>admin@example.test</strong>, <strong>volunteer@example.test</strong>, <strong>judge@example.test</strong>, <strong>mentor@example.test</strong>, <strong>asha@example.test</strong> and <strong>ravi@example.test</strong>. Use another fictional email to register a new team. Your sign-in code appears in the terminal running the demo.
+      </p>}
+      <LoginForm providers={enabledSocialProviders()} nextPath={nextPath} />
+    </div>
+  );
 }
 
 const PERKS = [

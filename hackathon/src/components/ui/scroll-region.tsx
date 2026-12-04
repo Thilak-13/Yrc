@@ -14,9 +14,29 @@ export function ScrollRegion({ label, hint, className, children }: { label: stri
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setScrollable(el.scrollWidth > el.clientWidth + 1));
-    ro.observe(el);
-    return () => ro.disconnect();
+    const update = () => {
+      const next = el.scrollWidth > el.clientWidth + 1;
+      setScrollable((current) => (current === next ? current : next));
+    };
+    update();
+
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    const observeChildren = () => {
+      ro?.disconnect();
+      ro?.observe(el);
+      for (const child of Array.from(el.children)) ro?.observe(child);
+      update();
+    };
+    observeChildren();
+
+    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(observeChildren);
+    mo?.observe(el, { childList: true, subtree: true, characterData: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      mo?.disconnect();
+      ro?.disconnect();
+    };
   }, []);
   return (
     <div

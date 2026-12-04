@@ -9,6 +9,7 @@ import { releaseStaleOrders } from "@/lib/billing/checkout";
 import { sendEmailJob } from "@/lib/notifications";
 import { getQueue, queueConnection, QUEUES, type EmailJob, type RazorpayEventJob } from "@/lib/queue";
 import { verifyClosedRoundRepos, verifySubmissionRepo } from "@/lib/submissions/verify";
+import { purgeExpiredEventData } from "@/lib/retention";
 
 const connection = queueConnection();
 if (!connection) {
@@ -24,6 +25,8 @@ const workers = [
 
 async function maintenance(job: Job) {
   switch (job.name) {
+    case "purge-expired-event-data":
+      return purgeExpiredEventData();
     case "verify-repo":
       return { repoCheck: await verifySubmissionRepo((job.data as { submissionId: string }).submissionId) };
     case "verify-repos":
@@ -44,6 +47,7 @@ const maintenanceQueue = getQueue(QUEUES.maintenance)!;
 void Promise.all([
   maintenanceQueue.upsertJobScheduler("release-stale-orders", { every: 10 * 60_000 }, { name: "release-stale-orders" }),
   maintenanceQueue.upsertJobScheduler("verify-repos", { every: 2 * 60_000 }, { name: "verify-repos" }),
+  maintenanceQueue.upsertJobScheduler("purge-expired-event-data", { every: 24 * 60 * 60_000 }, { name: "purge-expired-event-data" }),
 ]).then(() => console.info("[worker] running:", workers.map((w) => w.name).join(", ")));
 
 async function shutdown() {

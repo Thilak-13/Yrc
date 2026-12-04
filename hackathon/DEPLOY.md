@@ -21,7 +21,7 @@ Required: `NEXT_PUBLIC_APP_URL` (e.g. `https://hackathon.yrceec.org.in`), `BETTE
 
 Required before registration opens: `SMTP_*` (sign-in codes are emailed; while email isn't working, code requests are refused and the admin dashboard shows a red warning, so check it after deploying), and Razorpay: `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
 
-Required before event day: `S3_*` for submission uploads (see section 6). Without them teams can still submit links (GitHub, Drive, YouTube).
+Optional: `S3_*` for submission uploads (see section 6). The beta uses submission links (GitHub, Drive, YouTube).
 
 Optional: `GOOGLE_CLIENT_*`, `GITHUB_CLIENT_*` (their buttons appear once set); `GITHUB_TOKEN`, a fine-grained token with public-repository read access, which raises GitHub's limit for repository checks from 60 to 5,000 an hour (worth it above ~50 teams).
 
@@ -30,10 +30,19 @@ Optional: `GOOGLE_CLIENT_*`, `GITHUB_CLIENT_*` (their buttons appear once set); 
 `NEXT_PUBLIC_*` values are baked in at build time, so **redeploy after changing them**.
 
 ## 3. First deploy
-Deploy the compose stack, then load the placeholder event data once:
+For a fresh database, build, migrate and seed before starting the web server:
 ```bash
-docker compose exec worker node dist/seed.js
+docker compose build
+docker compose up -d postgres valkey
+docker compose run --rm migrate
+docker compose run --rm --no-deps worker node dist/seed.js
+docker compose up -d web worker
+docker compose ps
+docker compose logs --tail=100 web worker
 ```
+Seeding inserts missing defaults and preserves organiser edits. Never reset volumes to update an existing event.
+
+For the beta, set `NEXT_PUBLIC_BETA_MODE=true` at build and runtime and use only `rzp_test_` credentials. Follow [BETA.md](BETA.md) for acceptance gates, tester instructions, backups and rollback. Installation requires HTTPS; the scanner remains online and confirms every redemption with the central server.
 Sign in with an `ADMIN_EMAILS` address to get the admin role. Then:
 - **Event setup** (`/admin/setup`): replace the placeholder dates, tracks, fees, add-ons, problem statements and rounds.
 - **People** (`/admin/people`): after volunteers, judges and mentors sign in once, give them their role here.

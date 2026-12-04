@@ -24,6 +24,14 @@ jobs:
       run:
         working-directory: hackathon
     services:
+      valkey:
+        image: valkey/valkey:9.2.1-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
       postgres:
         # Production runs PostgreSQL 19; the app only uses SQL common to both.
         image: postgres:16-alpine
@@ -40,6 +48,7 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       TEST_DATABASE_URL: postgresql://hackuser:devpass@localhost:5432/hackathon_test
+      TEST_VALKEY_URL: redis://localhost:6379/0
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -50,6 +59,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: node --test scripts/test-database.test.mjs
       - run: pnpm test:int
       - run: pnpm build && pnpm build:worker
         env:
@@ -57,3 +67,7 @@ jobs:
           # They are never used at runtime: the server has its own values.
           BETTER_AUTH_SECRET: ci-build-placeholder-not-a-real-secret
           BETTER_AUTH_URL: http://localhost:3000
+      - name: Build web container
+        run: docker build --target web --build-arg NEXT_PUBLIC_APP_URL=https://beta.example.test --build-arg NEXT_PUBLIC_BETA_MODE=true -t yrc-web:beta .
+      - name: Build worker container
+        run: docker build --target worker --build-arg NEXT_PUBLIC_APP_URL=https://beta.example.test --build-arg NEXT_PUBLIC_BETA_MODE=true -t yrc-worker:beta .

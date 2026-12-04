@@ -100,7 +100,7 @@ export function PersonInputs({
         <Input id={id("institution")} value={value.institution} onChange={(e) => set("institution", e.target.value)} aria-invalid={!!err("institution")} />
       </Field>
       <Field id={id("dietaryPref")} label="Food preference" error={err("dietaryPref")}>
-        <select id={id("dietaryPref")} className={selectClass} value={value.dietaryPref} onChange={(e) => set("dietaryPref", e.target.value as PersonFields["dietaryPref"])}>
+        <select id={id("dietaryPref")} className={selectClass} value={value.dietaryPref} onChange={(e) => set("dietaryPref", e.target.value as PersonFields["dietaryPref"])} aria-invalid={!!err("dietaryPref")}>
           {DIETARY_PREFS.map((d) => (
             <option key={d} value={d}>
               {DIET_LABEL[d]}
@@ -109,7 +109,7 @@ export function PersonInputs({
         </select>
       </Field>
       <Field id={id("tshirtSize")} label="T-shirt size" error={err("tshirtSize")}>
-        <select id={id("tshirtSize")} className={selectClass} value={value.tshirtSize} onChange={(e) => set("tshirtSize", e.target.value as PersonFields["tshirtSize"])}>
+        <select id={id("tshirtSize")} className={selectClass} value={value.tshirtSize} onChange={(e) => set("tshirtSize", e.target.value as PersonFields["tshirtSize"])} aria-invalid={!!err("tshirtSize")}>
           {TSHIRT_SIZES.map((s) => (
             <option key={s}>{s}</option>
           ))}

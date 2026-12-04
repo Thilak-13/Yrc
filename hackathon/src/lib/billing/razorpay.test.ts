@@ -1,5 +1,22 @@
-import { describe, expect, it } from "vitest";
-import { safeEqualHex, signForTests, verifyCheckoutSignature, verifyWebhookSignature } from "./razorpay";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { paymentsMode, razorpay, safeEqualHex, signForTests, verifyCheckoutSignature, verifyWebhookSignature } from "./razorpay";
+
+afterEach(() => vi.unstubAllEnvs());
+describe("beta payment guard", () => {
+  it("rejects live and missing keys, including direct client creation", () => {
+    vi.stubEnv("NEXT_PUBLIC_BETA_MODE", "true");
+    vi.stubEnv("RAZORPAY_KEY_SECRET", "test-secret");
+    for (const key of ["rzp_live_example", ""]) {
+      vi.stubEnv("NEXT_PUBLIC_RAZORPAY_KEY_ID", key);
+      expect(paymentsMode()).toBe("disabled");
+      expect(() => razorpay()).toThrow(/unavailable/);
+    }
+    vi.stubEnv("NEXT_PUBLIC_RAZORPAY_KEY_ID", "rzp_test_example");
+    expect(paymentsMode()).toBe("razorpay");
+    vi.stubEnv("RAZORPAY_KEY_SECRET", "");
+    expect(paymentsMode()).toBe("disabled");
+  });
+});
 
 describe("Razorpay signatures", () => {
   const secret = "test_secret";

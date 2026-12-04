@@ -92,7 +92,7 @@ export async function confirmPayment(raw: unknown): Promise<ActionResult> {
   }
   if (!(await ownOrder(user.id, { razorpayOrderId: parsed.data.razorpayOrderId }))) return { ok: false, error: "Order not found." };
   const res = await fulfilOrder(parsed.data);
-  if (res.status === "fulfilled") await notifySafely("payment emails", () => queueReceiptEmail(res.orderId));
+  if (res.status === "fulfilled" || res.status === "already_paid") await notifySafely("payment emails", () => queueReceiptEmail(res.orderId));
   return { ok: true };
 }
 

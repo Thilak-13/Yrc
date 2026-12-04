@@ -9,7 +9,8 @@ export async function processRazorpayEvent(job: RazorpayEventJob) {
     case "order.paid": {
       if (!job.razorpayPaymentId) throw new Error(`${job.event} without a payment id`);
       const res = await fulfilOrder({ razorpayOrderId: job.razorpayOrderId, razorpayPaymentId: job.razorpayPaymentId });
-      if (res.status === "fulfilled") await queueReceiptEmail(res.orderId);
+      // Retry notification scheduling even when a previous attempt already committed payment.
+      if (res.status === "fulfilled" || res.status === "already_paid") await queueReceiptEmail(res.orderId);
       if (res.status === "unknown_order") console.warn(`[webhook] ${job.event} for unknown order ${job.razorpayOrderId}`);
       return res.status;
     }

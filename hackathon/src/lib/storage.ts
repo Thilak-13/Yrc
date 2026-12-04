@@ -88,3 +88,9 @@ export async function deleteObject(key: string): Promise<void> {
     console.error("[storage] couldn't delete", key, (e as Error).message);
   }
 }
+
+/** Retention jobs must retry failed removals rather than declare data deleted. */
+export async function deleteObjectStrict(key: string): Promise<void> {
+  const s3 = clients();
+  await s3.internal.send(new DeleteObjectCommand({ Bucket: s3.bucket, Key: key }));
+}

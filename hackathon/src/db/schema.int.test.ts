@@ -65,6 +65,25 @@ describe.skipIf(!url)("database schema (integration)", () => {
     ).toBe("problem_statements_cap");
   });
 
+  it("reseeding preserves organiser edits and live counters", async () => {
+    // Roll the fixture changes back so the remaining constraint tests retain their defaults.
+    const rollback = new Error("rollback seed fixture");
+    await expect(db.transaction(async (tx) => {
+      await tx.update(schema.eventSettings).set({ venue: "Beta venue" });
+      await tx.update(schema.tracks).set({ name: "Edited track", basePricePaise: 12345 });
+      await tx.update(schema.addons).set({ name: "Edited addon", stockRemaining: 3 });
+      await tx.update(schema.problemStatements).set({ title: "Edited brief", lockedCount: 1 });
+      await tx.update(schema.rounds).set({ name: "Edited round" });
+      await seed(tx as unknown as Parameters<typeof seed>[0]);
+      expect((await tx.select().from(schema.eventSettings))[0].venue).toBe("Beta venue");
+      expect((await tx.select().from(schema.tracks)).every((r) => r.name === "Edited track" && r.basePricePaise === 12345)).toBe(true);
+      expect((await tx.select().from(schema.addons)).every((r) => r.name === "Edited addon" && r.stockRemaining === 3)).toBe(true);
+      expect((await tx.select().from(schema.problemStatements)).every((r) => r.title === "Edited brief" && r.lockedCount === 1)).toBe(true);
+      expect((await tx.select().from(schema.rounds)).every((r) => r.name === "Edited round")).toBe(true);
+      throw rollback;
+    })).rejects.toBe(rollback);
+  });
+
   it("allows unlimited locks when the cap is null", async () => {
     await db.update(schema.problemStatements).set({ lockedCount: 500 }).where(eq(schema.problemStatements.code, "OI-03"));
   });

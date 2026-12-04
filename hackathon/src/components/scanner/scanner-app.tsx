@@ -10,6 +10,8 @@ import { ManualEntry } from "./manual-entry";
 import { ModePicker } from "./mode-picker";
 import { MODE_STYLE, loadSavedMode, saveMode } from "./modes";
 import { ResultCard, feedbackKindOf, resultSummary } from "./result-card";
+import { InstallScanner } from "./install-scanner";
+import { withScannerTimeout } from "@/lib/scanner/connection";
 
 const DEBOUNCE_MS = 3000; // the same pass is ignored for 3 s, so one QR held in view scans once
 const COUNTS_POLL_MS = 10_000;
@@ -22,6 +24,9 @@ export function ScannerApp() {
   const [networkError, setNetworkError] = useState<string | null>(null);
   const [counts, setCounts] = useState<ScanCounts[]>([]);
   const [announcement, setAnnouncement] = useState("");
+  const [connection, setConnection] = useState<"checking" | "online" | "offline" | "unreachable" | "unauthorized">("checking");
+  const [lastSynced, setLastSynced] = useState<string | null>(null);
+  const refreshing = useRef(false);
   const lastScan = useRef<{ token: string; at: number } | null>(null);
   const busy = useRef(false);
   const modeRef = useRef(mode);
@@ -38,20 +43,39 @@ export function ScannerApp() {
   }, [mode]);
 
   const refreshCounts = useCallback(async () => {
+    if (refreshing.current || document.hidden) return;
+    if (!navigator.onLine) { setConnection("offline"); return; }
+    refreshing.current = true;
     try {
-      const next = await scanCounts();
-      setCounts(Array.isArray(next) ? next : []);
+      const next = await withScannerTimeout(scanCounts());
+      if (!navigator.onLine) { setConnection("offline"); return; }
+      if (next === null) { setConnection("unauthorized"); setCounts([]); return; }
+      setCounts(next);
+      setConnection("online");
+      setLastSynced(new Date().toLocaleTimeString());
     } catch {
-      // Counts are informational; keep the last known values on a network blip.
+      setConnection(navigator.onLine ? "unreachable" : "offline");
+    } finally {
+      refreshing.current = false;
     }
   }, []);
 
   useEffect(() => {
     const first = setTimeout(() => void refreshCounts(), 0);
     const t = setInterval(() => void refreshCounts(), COUNTS_POLL_MS);
+    const reconnect = () => void refreshCounts();
+    const offline = () => setConnection("offline");
+    window.addEventListener("online", reconnect);
+    window.addEventListener("offline", offline);
+    window.addEventListener("focus", reconnect);
+    document.addEventListener("visibilitychange", reconnect);
     return () => {
       clearTimeout(first);
       clearInterval(t);
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("focus", reconnect);
+      document.removeEventListener("visibilitychange", reconnect);
     };
   }, [refreshCounts]);
 
@@ -65,7 +89,7 @@ export function ScannerApp() {
   const handleToken = useCallback(
     async (raw: string) => {
       const token = raw.trim();
-      if (!token || busy.current) return;
+      if (!token || busy.current || connection !== "online" || !navigator.onLine) return;
       const now = Date.now();
       if (lastScan.current && lastScan.current.token === token && now - lastScan.current.at < DEBOUNCE_MS) return;
       lastScan.current = { token, at: now };
@@ -74,14 +98,16 @@ export function ScannerApp() {
       setPending(true);
       setNetworkError(null);
       try {
-        const r = await redeemScan({ token, mode: modeRef.current });
+        const r = await withScannerTimeout(redeemScan({ token, mode: modeRef.current }));
+        if (r.status === "UNAUTHORIZED") setConnection("unauthorized");
         feedback(feedbackKindOf(r));
         setAnnouncement(resultSummary(r));
         setResult(r);
         void refreshCounts();
       } catch {
         feedback("error");
-        const msg = "Couldn't reach the server. Check the Wi-Fi and scan again.";
+        setConnection(navigator.onLine ? "unreachable" : "offline");
+        const msg = "Scan unconfirmed: the server may have recorded it. Reconnect, then scan this pass again to confirm its status. Do not admit or hand out an item until confirmed.";
         setNetworkError(msg);
         setAnnouncement(msg);
         lastScan.current = null; // allow an immediate retry of the same pass
@@ -90,11 +116,12 @@ export function ScannerApp() {
         setPending(false);
       }
     },
-    [refreshCounts],
+    [refreshCounts, connection],
   );
 
   function changeMode(m: ScanMode) {
     primeAudio();
+    modeRef.current = m;
     setMode(m);
     saveMode(m);
     lastScan.current = null; // a pass scanned for lunch may legitimately be scanned again for dinner
@@ -109,7 +136,15 @@ export function ScannerApp() {
   const current = counts.find((c) => c.mode === mode);
 
   return (
-    <div className="grid gap-5 pb-8" onPointerDown={primeAudio}>
+    <div className="grid gap-5 pb-[max(2rem,env(safe-area-inset-bottom))]" onPointerDown={primeAudio}>
+      <InstallScanner />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm" role="status" aria-live="polite">
+        <div>
+          <p className="font-semibold">{connection === "online" ? "Connected to server" : connection === "checking" ? "Connecting to server…" : connection === "unauthorized" ? "Scanner access expired. Sign in again." : "Scanning paused. Reconnect to the server."}</p>
+          <p className="text-muted-foreground">{lastSynced ? `Counts last synced at ${lastSynced}.` : "Waiting for server counts."} Refreshes every 10 seconds.</p>
+        </div>
+        {connection === "unauthorized" ? <a className="font-semibold underline" href="/login?next=/scanner">Sign in</a> : <button type="button" className="min-h-11 font-semibold underline" onClick={() => void refreshCounts()}>Reconnect / refresh</button>}
+      </div>
       <div
         className={cn("flex items-center justify-between gap-3 rounded-2xl px-4 py-4 shadow-md sm:px-6", MODE_STYLE[mode].banner)}
         data-testid="mode-banner"
@@ -117,7 +152,7 @@ export function ScannerApp() {
       >
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] opacity-80">Now scanning</p>
-          <p className="truncate text-3xl font-black leading-tight">
+          <p className="break-words text-2xl font-black leading-tight sm:text-3xl">
             <span aria-hidden>{MODE_STYLE[mode].icon} </span>
             {SCAN_MODE_LABELS[mode]}
           </p>
@@ -128,7 +163,7 @@ export function ScannerApp() {
         </div>
       </div>
 
-      <CameraView onDetect={handleToken} paused={pending || result !== null} />
+      <CameraView onDetect={handleToken} paused={pending || result !== null || connection !== "online"} />
 
       {pending && <p className="text-center text-sm font-semibold text-muted-foreground">Checking pass…</p>}
       {networkError && (
@@ -137,7 +172,7 @@ export function ScannerApp() {
         </p>
       )}
 
-      <ManualEntry onSubmit={(t) => void handleToken(t)} disabled={pending} />
+      <ManualEntry onSubmit={(t) => void handleToken(t)} disabled={pending || connection !== "online"} />
 
       <ModePicker mode={mode} onChange={changeMode} />
 

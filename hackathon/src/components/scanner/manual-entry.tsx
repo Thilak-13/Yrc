@@ -29,7 +29,7 @@ export function ManualEntry({ onSubmit, disabled }: { onSubmit: (token: string) 
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
-          className="h-12 min-w-0 flex-1 font-mono text-sm"
+          className="h-12 min-w-0 flex-1 font-mono text-base"
         />
         <Button type="submit" size="lg" className="h-12 shrink-0 px-5 font-bold" disabled={disabled || !value.trim()}>
           Check

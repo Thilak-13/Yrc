@@ -17,6 +17,7 @@ The self-contained registration, submission and judging platform for **YRC Hacka
 | Blind judging with rubric scorepads | Judges, mentors | `/judge` |
 | Shortlisting with normalised scores, result emails | Organisers | `/admin/judging` |
 | Awards and the public winners page | Organisers, everyone | `/admin/results`, `/winners` |
+| Shared pitch order, pitch/Q&A countdown and pause/resume | Organisers, audience | `/admin/finale`, `/finale` |
 | Event setup, people and roles, live numbers, CSV exports | Organisers | `/admin`, `/admin/setup`, `/admin/people` |
 
 ## Local development
@@ -52,14 +53,25 @@ Everything below is optional during development. Add it to `.env.local` (or the 
 
 ## Scripts
 
+Development writes to `.next-dev`; production builds use `.next`, so a build does not replace an open development preview's chunks. Next.js may add both generated type directories to `tsconfig.json`.
+
+Set `TEST_VALKEY_URL` to a disposable Valkey/Redis service when running tests to include the finale store's real Lua concurrency checks. These tests use random key prefixes and remove only their own key; they never flush a database. Without that URL, the three Valkey tests are skipped. CI supplies a Valkey service and runs them alongside the PostgreSQL tests.
+
 | Command | Purpose |
 |---|---|
 | `pnpm dev` / `pnpm build` / `pnpm start` | Run, build, serve |
 | `pnpm typecheck` / `pnpm lint` / `pnpm test` | TypeScript, ESLint, Vitest unit tests |
-| `pnpm test:int` | Unit + database integration tests (needs a disposable `TEST_DATABASE_URL`; defaults to local `hackathon_test`) |
+| `pnpm test:int` | Unit + database integration tests (requires an explicit disposable `TEST_DATABASE_URL` ending in `_test`, distinct from the application DB) |
+| `npm run demo:test` | Run all tests using the isolated embedded PostgreSQL tool in `.local-tools`; creates a disposable UTF-8 `hackathon_demo_test` database and leaves the demo database untouched |
 | `pnpm db:generate` / `pnpm db:migrate` / `pnpm db:studio` | Drizzle migrations and browser |
 | `pnpm db:seed` | Idempotent seed of placeholder event data (`src/db/seed-data.ts`) |
+
+For beta configuration, tester steps and release acceptance gates, see [BETA.md](BETA.md). The installable volunteer scanner requires internet; every redemption is confirmed centrally.
 
 ## Deployment
 
 See [`DEPLOY.md`](./DEPLOY.md) (Coolify v4 + `docker-compose.yml`).
+
+The maintenance worker anonymises participant records daily once 30 days have elapsed after the configured event end. It removes uploaded submission files and receipt PDFs before clearing their keys, revokes participant sessions and linked accounts, and clears profiles, dietary details, abstracts, project links and private judging notes. Payment amounts, transaction references, team codes, awards and scores remain. Organiser/staff accounts remain available. Backups, SMTP provider records and server logs need a separate operator retention policy. Storage failures retry; they never count as completed deletion. Run the worker continuously and keep the event end date accurate.
+
+The finale uses a Valkey key (`yrc27:finale`) for shared state. Persist Valkey volumes as configured in Docker Compose. Paid finalists can be queued once each; queues can be replaced before starting or after finishing. Public displays poll every two seconds and use server time. A connection warning means their state may be outdated. Judging and normalised standings remain in `/judge` and `/admin/judging`; publish awards explicitly from Results.

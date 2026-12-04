@@ -21,6 +21,7 @@ const NAV: { href: string; label: string; short?: string; roles: UserRole[] }[] 
   { href: "/admin", label: "Admin", roles: ["ADMIN"] },
   { href: "/admin/judging", label: "Shortlist", roles: ["ADMIN"] },
   { href: "/admin/results", label: "Results", roles: ["ADMIN"] },
+  { href: "/admin/finale", label: "Finale", roles: ["ADMIN"] },
   { href: "/admin/setup", label: "Event setup", short: "Setup", roles: ["ADMIN"] },
   { href: "/admin/people", label: "People", roles: ["ADMIN"] },
 ];

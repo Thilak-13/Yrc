@@ -137,7 +137,7 @@ async function PassContent() {
           </div>
           <div className="px-3 py-3">
             <p className="font-bold uppercase tracking-wider text-muted-foreground">Where</p>
-            <p className="mt-0.5 font-semibold text-yrc-ink">EEC, Ramapuram</p>
+            <p className="mt-0.5 font-semibold text-yrc-ink">{settings.venue}</p>
           </div>
         </div>
       </article>

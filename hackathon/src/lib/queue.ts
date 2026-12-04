@@ -14,12 +14,17 @@ export function queueConnection() {
   const url = process.env.VALKEY_URL;
   if (!url) return null;
   const u = new URL(url);
+  const database = u.pathname.length > 1 ? Number(u.pathname.slice(1)) : 0;
+  if (!["redis:", "rediss:"].includes(u.protocol) || !Number.isInteger(database) || database < 0) {
+    throw new Error("VALKEY_URL must be a Redis URL with a non-negative database number.");
+  }
   return {
     host: u.hostname,
     port: Number(u.port || 6379),
-    username: u.username || undefined,
-    password: u.password || undefined,
-    db: u.pathname.length > 1 ? Number(u.pathname.slice(1)) : 0,
+    username: u.username ? decodeURIComponent(u.username) : undefined,
+    password: u.password ? decodeURIComponent(u.password) : undefined,
+    db: database,
+    ...(u.protocol === "rediss:" ? { tls: {} } : {}),
     maxRetriesPerRequest: null,
   };
 }

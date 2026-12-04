@@ -7,11 +7,16 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "YRC Scanner",
     description: "Gate check-in and meal redemption for YRC Hackathon 2027 volunteers.",
     start_url: "/scanner",
-    scope: "/",
+    id: "/scanner",
+    scope: "/scanner",
     display: "standalone",
     orientation: "portrait",
     theme_color: "#6a0815",
     background_color: "#1a0104",
-    icons: [{ src: "/yrc-logo.png", sizes: "any", type: "image/png", purpose: "any" }],
+    icons: [
+      { src: "/icons/scanner-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icons/scanner-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icons/scanner-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
   };
 }

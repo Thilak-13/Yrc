@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "./schema";
 import { ADDONS, EVENT_SETTINGS, PROBLEM_STATEMENTS, ROUNDS, TRACKS } from "./seed-data";
@@ -7,7 +7,7 @@ type Database = NodePgDatabase<typeof schema>;
 
 /**
  * Idempotent seed: safe to run repeatedly. Rows are matched on stable keys (slug / code /
- * track+order) and updated in place, so organiser edits to other rows are never wiped and
+ * track+order) and inserted only when missing, so organiser edits are never wiped and
  * re-running never duplicates data. Live counters (stock, locked counts) are not reset.
  */
 export async function seed(db: Database) {
@@ -15,15 +15,15 @@ export async function seed(db: Database) {
     await tx
       .insert(schema.eventSettings)
       .values({ id: 1, ...EVENT_SETTINGS })
-      .onConflictDoUpdate({ target: schema.eventSettings.id, set: EVENT_SETTINGS });
+      .onConflictDoNothing();
 
     const trackIds = new Map<string, string>();
     for (const t of TRACKS) {
-      const [row] = await tx
+      await tx
         .insert(schema.tracks)
         .values(t)
-        .onConflictDoUpdate({ target: schema.tracks.slug, set: t })
-        .returning({ id: schema.tracks.id });
+        .onConflictDoNothing();
+      const [row] = await tx.select({ id: schema.tracks.id }).from(schema.tracks).where(eq(schema.tracks.slug, t.slug));
       trackIds.set(t.slug, row.id);
     }
 
@@ -33,7 +33,7 @@ export async function seed(db: Database) {
       await tx
         .insert(schema.addons)
         .values({ ...values, stockRemaining })
-        .onConflictDoUpdate({ target: schema.addons.slug, set: values });
+        .onConflictDoNothing();
     }
 
     for (const p of PROBLEM_STATEMENTS) {
@@ -46,7 +46,7 @@ export async function seed(db: Database) {
       await tx
         .insert(schema.problemStatements)
         .values(values)
-        .onConflictDoUpdate({ target: schema.problemStatements.code, set: values });
+        .onConflictDoNothing();
     }
 
     for (const trackId of trackIds.values()) {
@@ -54,7 +54,7 @@ export async function seed(db: Database) {
         await tx
           .insert(schema.rounds)
           .values({ ...r, trackId })
-          .onConflictDoUpdate({ target: [schema.rounds.trackId, schema.rounds.orderIndex], set: r });
+          .onConflictDoNothing();
       }
     }
   });

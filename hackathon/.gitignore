@@ -12,9 +12,12 @@
 
 # testing
 /coverage
+/.local-tools/
+/.local-demo/
 
 # next.js
 /.next/
+/.next-dev/
 /out/
 
 # production

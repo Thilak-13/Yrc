@@ -38,6 +38,7 @@ export function CameraView({ onDetect, paused }: { onDetect: (text: string) => v
   const detectorRef = useRef<BarcodeDetectorLike | null | undefined>(undefined);
   const busyRef = useRef(false);
   const startingRef = useRef(false);
+  const mountedRef = useRef(false);
   const pausedRef = useRef(paused);
   const onDetectRef = useRef(onDetect);
   const wantedRef = useRef(true); // the volunteer wants the camera on (vs. stopped by hiding the page)
@@ -54,8 +55,10 @@ export function CameraView({ onDetect, paused }: { onDetect: (text: string) => v
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
-    setTorchOn(false);
-    setTorchSupported(false);
+    if (mountedRef.current) {
+      setTorchOn(false);
+      setTorchSupported(false);
+    }
   }, []);
 
   const start = useCallback(async () => {
@@ -74,19 +77,22 @@ export function CameraView({ onDetect, paused }: { onDetect: (text: string) => v
       if (!wantedRef.current || document.hidden || streamRef.current) {
         // Unmounted, hidden, or another start already won: release this stream immediately.
         stream.getTracks().forEach((t) => t.stop());
-        if (!streamRef.current) setState("idle");
+        if (mountedRef.current && !streamRef.current) setState("idle");
         return;
       }
       streamRef.current = stream;
       const video = videoRef.current!;
       video.srcObject = stream;
       await video.play().catch(() => undefined);
+      if (!mountedRef.current) return;
       const track = stream.getVideoTracks()[0];
       const caps = (track?.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { torch?: boolean };
       setTorchSupported(Boolean(caps.torch));
       if (detectorRef.current === undefined) detectorRef.current = await createNativeDetector();
+      if (!mountedRef.current) return;
       setState("running");
     } catch (e) {
+      if (!mountedRef.current) return;
       const name = (e as DOMException)?.name;
       if (name === "NotAllowedError" || name === "SecurityError") setState("denied");
       else if (name === "NotFoundError" || name === "OverconstrainedError" || name === "NotReadableError") setState("no-camera");
@@ -98,9 +104,11 @@ export function CameraView({ onDetect, paused }: { onDetect: (text: string) => v
 
   // Start on mount; stop on unmount.
   useEffect(() => {
+    mountedRef.current = true;
     wantedRef.current = true;
     const kickoff = setTimeout(() => void start(), 0);
     return () => {
+      mountedRef.current = false;
       clearTimeout(kickoff);
       wantedRef.current = false;
       stop();

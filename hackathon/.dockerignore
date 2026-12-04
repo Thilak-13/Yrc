@@ -1,7 +1,12 @@
 node_modules
 .next
+.next-dev
 dist
 .env*
 !.env.example
 *.log
 coverage
+.local-demo
+.local-tools
+.git
+*.tsbuildinfo

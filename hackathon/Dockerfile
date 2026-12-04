@@ -4,7 +4,7 @@
 
 FROM node:26.13.1-alpine AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable && apk add --no-cache libc6-compat
+RUN npm install --global pnpm@10.28.0 && apk add --no-cache libc6-compat
 WORKDIR /app
 
 FROM base AS deps
@@ -22,9 +22,11 @@ COPY . .
 ARG NEXT_PUBLIC_APP_URL
 ARG NEXT_PUBLIC_YRC_SITE_URL
 ARG NEXT_PUBLIC_RAZORPAY_KEY_ID
+ARG NEXT_PUBLIC_BETA_MODE=false
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
     NEXT_PUBLIC_YRC_SITE_URL=$NEXT_PUBLIC_YRC_SITE_URL \
-    NEXT_PUBLIC_RAZORPAY_KEY_ID=$NEXT_PUBLIC_RAZORPAY_KEY_ID
+    NEXT_PUBLIC_RAZORPAY_KEY_ID=$NEXT_PUBLIC_RAZORPAY_KEY_ID \
+    NEXT_PUBLIC_BETA_MODE=$NEXT_PUBLIC_BETA_MODE
 RUN pnpm build && pnpm build:worker
 
 FROM base AS web
@@ -35,7 +37,7 @@ COPY --from=build --chown=app:app /app/.next/static ./.next/static
 COPY --from=build --chown=app:app /app/public ./public
 USER app
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1
+HEALTHCHECK --interval=30s --timeout=12s --start-period=20s CMD wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1
 CMD ["node", "server.js"]
 
 FROM base AS worker

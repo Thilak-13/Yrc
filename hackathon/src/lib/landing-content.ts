@@ -4,12 +4,14 @@
  */
 
 
+import { isLocalDemo } from "./demo";
+
 export const PRIZES = [
   { place: "1st", title: "Winner", detail: "To be announced", placeholder: true },
   { place: "2nd", title: "Runner-up", detail: "To be announced", placeholder: true },
   { place: "3rd", title: "Second runner-up", detail: "To be announced", placeholder: true },
   { place: "★", title: "Track winners", detail: "Best team in each track", placeholder: true },
-];
+].map((prize, i) => isLocalDemo() ? { ...prize, detail: ["Sample prize · ₹25,000", "Sample prize · ₹15,000", "Sample prize · ₹10,000", "Sample recognition per track"][i], placeholder: false } : prize);
 
 export const FAQS = [
   {
@@ -31,6 +33,12 @@ export const FAQS = [
   },
   { q: "What should we bring?", a: "Laptops, chargers, any hardware you need, and your college ID. Your QR pass is on your dashboard.", placeholder: false },
   { q: "Can we get a refund?", a: "The refund policy will be published by the organisers before registration opens.", placeholder: true },
-];
+].map((faq) => isLocalDemo() && faq.placeholder ? {
+  ...faq,
+  a: faq.q === "Can we get a refund?"
+    ? "This is a local demonstration with simulated payments. No money is collected, so there is nothing to refund. Real refund terms must be supplied by the organisers before launch."
+    : "Use fictional student profiles for this demonstration. Eligibility for the real event will be confirmed by the organisers.",
+  placeholder: false,
+} : faq);
 
 export const CONTACT_EMAIL = "yrc@eec.srmrmp.edu.in";

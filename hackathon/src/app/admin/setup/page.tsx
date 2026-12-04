@@ -105,7 +105,7 @@ function EventForm({ s }: { s: NonNullable<Data["settings"]> }) {
         <F id="ev-s" label="Hacking starts (IST)">
           <When id="ev-s" name="startsAt" value={s.startsAt} />
         </F>
-        <F id="ev-e" label="Hacking ends (IST)">
+        <F id="ev-e" label="Hacking ends (IST)" hint="Participant profiles and uploaded files are permanently removed 30 days after this date. Payment totals and anonymised results remain.">
           <When id="ev-e" name="endsAt" value={s.endsAt} />
         </F>
       </div>

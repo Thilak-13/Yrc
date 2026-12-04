@@ -38,7 +38,7 @@ export async function redeemScan(input: { token: string; mode: ScanMode }): Prom
 }
 
 /** Live counts for the scanner header: how many of each entitlement have been redeemed. */
-export async function scanCounts(): Promise<ScanCounts[]> {
-  if (!(await scannerUser())) return [];
+export async function scanCounts(): Promise<ScanCounts[] | null> {
+  if (!(await scannerUser())) return null;
   return getScanCounts();
 }

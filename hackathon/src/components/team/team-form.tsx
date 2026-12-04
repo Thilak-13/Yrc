@@ -104,7 +104,7 @@ export function TeamForm({
                   : undefined
               }
             >
-              <select id="team-track" className={selectClass} value={trackId} onChange={(e) => setTrackId(e.target.value)}>
+              <select id="team-track" className={selectClass} value={trackId} onChange={(e) => setTrackId(e.target.value)} aria-invalid={!!errors.trackId}>
                 {tracks.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}

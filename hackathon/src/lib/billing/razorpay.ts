@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import Razorpay from "razorpay";
+import { isLocalDemo } from "@/lib/demo";
 
 /**
  * "razorpay"  – real (test or live) keys configured
@@ -9,12 +10,17 @@ import Razorpay from "razorpay";
 export type PaymentsMode = "razorpay" | "simulated" | "disabled";
 
 export function paymentsMode(): PaymentsMode {
+  if (isLocalDemo()) return "simulated";
+  if (process.env.NEXT_PUBLIC_BETA_MODE === "true") {
+    return process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.startsWith("rzp_test_") && process.env.RAZORPAY_KEY_SECRET ? "razorpay" : "disabled";
+  }
   if (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) return "razorpay";
   return process.env.NODE_ENV === "production" ? "disabled" : "simulated";
 }
 
 let client: Razorpay | undefined;
 export function razorpay(): Razorpay {
+  if (paymentsMode() !== "razorpay") throw new Error("Razorpay checkout is unavailable for this configuration.");
   client ??= new Razorpay({ key_id: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID!, key_secret: process.env.RAZORPAY_KEY_SECRET! });
   return client;
 }

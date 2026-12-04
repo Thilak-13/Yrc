@@ -16,6 +16,7 @@ async function NewTeamContent() {
   return (
     <div className="grid gap-2">
       <TeamForm mode="create" tracks={tracks} leaderEmail={user.email} />
+      <p className="mt-3 text-sm text-muted-foreground">Participant profiles and submitted files are removed 30 days after the event ends. Payment totals and anonymised results are retained.</p>
     </div>
   );
 }

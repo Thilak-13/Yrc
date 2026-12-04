@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // A production build must not replace chunks used by an open development preview.
+  distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
   // Self-contained server bundle for the Docker image (see Dockerfile).
   output: "standalone",
   poweredByHeader: false,

@@ -35,7 +35,7 @@ export function ProblemFilters({ options }: { options: Options }) {
         value={params.get(key) ?? ""}
         onChange={(e) => set(key, e.target.value)}
       >
-        <option value="">All {label.toLowerCase()}s</option>
+        <option value="">All {key === "difficulty" ? "difficulties" : `${label.toLowerCase()}s`}</option>
         {values.map((v) => (
           <option key={v} value={v}>
             {v}
