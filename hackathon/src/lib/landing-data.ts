@@ -2,6 +2,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { eventSettings, rounds, tracks } from "@/db/schema";
+import { EVENT_SETTINGS, TRACKS } from "@/db/seed-data";
+import { isLayoutPreview } from "./demo";
 
 /** Admin edits call updateTag(PUBLIC_EVENT_TAG) so the public pages show them immediately. */
 export const PUBLIC_EVENT_TAG = "public-event";
@@ -13,6 +15,7 @@ export async function getPublicTracks() {
   "use cache";
   cacheLife(life);
   cacheTag(PUBLIC_EVENT_TAG);
+  if (isLayoutPreview()) return TRACKS;
   return db
     .select({
       slug: tracks.slug,
@@ -33,6 +36,7 @@ export async function getPublicEvent() {
   "use cache";
   cacheLife(life);
   cacheTag(PUBLIC_EVENT_TAG);
+  if (isLayoutPreview()) return null;
   const [s] = await db.select().from(eventSettings).where(eq(eventSettings.id, 1));
   return s ?? null;
 }
@@ -47,9 +51,10 @@ export async function getPublicSchedule(): Promise<ScheduleItem[]> {
   "use cache";
   cacheLife(life);
   cacheTag(PUBLIC_EVENT_TAG);
-  const [s] = await db.select().from(eventSettings).where(eq(eventSettings.id, 1));
+  const layoutPreview = isLayoutPreview();
+  const [s] = layoutPreview ? [EVENT_SETTINGS] : await db.select().from(eventSettings).where(eq(eventSettings.id, 1));
   if (!s) return [];
-  const [track] = await db.select({ id: tracks.id }).from(tracks).where(eq(tracks.isActive, true)).orderBy(asc(tracks.createdAt)).limit(1);
+  const [track] = layoutPreview ? [] : await db.select({ id: tracks.id }).from(tracks).where(eq(tracks.isActive, true)).orderBy(asc(tracks.createdAt)).limit(1);
   const trackRounds = track
     ? await db.select().from(rounds).where(and(eq(rounds.trackId, track.id))).orderBy(asc(rounds.orderIndex))
     : [];

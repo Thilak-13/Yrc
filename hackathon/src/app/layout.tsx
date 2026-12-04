@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
-import { isLocalDemo } from "@/lib/demo";
+import { isLayoutPreview, isLocalDemo } from "@/lib/demo";
 
 // Self-hosted (no font CDN): Plus Jakarta Sans, SIL OFL 1.1 — see src/fonts/OFL.txt
 const jakarta = localFont({
@@ -41,7 +41,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-dvh antialiased">
         {process.env.NEXT_PUBLIC_BETA_MODE === "true" && (
           <div className="bg-amber-100 px-4 py-2 text-center text-sm font-semibold text-amber-950" role="note">
-            {isLocalDemo() ? "Local demo · Fictional data and simulated payments. No money is collected." : "Beta testing · Use dummy participant details and Razorpay test payments only."}
+            {isLayoutPreview()
+              ? "Layout preview · Sample event details. Registration and check-in are unavailable."
+              : isLocalDemo()
+                ? "Local demo · Fictional data and simulated payments. No money is collected."
+                : "Beta testing · Use dummy participant details and Razorpay test payments only."}
           </div>
         )}
         {children}
